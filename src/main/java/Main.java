@@ -107,6 +107,7 @@ public class Main {
                     builder.directory(currentDirectory);
                     if (outputRedirect != null) {
                         builder.redirectOutput(redirectFile);
+                        builder.redirectError(ProcessBuilder.Redirect.INHERIT);
                     } else {
                         builder.inheritIO();
                     }
