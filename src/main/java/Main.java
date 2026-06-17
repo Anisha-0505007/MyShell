@@ -106,12 +106,30 @@ public class Main {
 
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
-            if (ch == '\\' && !inSingleQuote && !inDoubleQuote) {
-                if (i + 1 < input.length()) {
-                    current.append(input.charAt(i + 1));
-                    i++;
+            if (ch == '\\') {
+                if (!inSingleQuote && !inDoubleQuote) {
+                    if (i + 1 < input.length()) {
+                        current.append(input.charAt(i + 1));
+                        i++;
+                    } else {
+                        current.append('\\');
+                    }
+                } else if (inDoubleQuote) {
+                    if (i + 1 < input.length()) {
+                        char next = input.charAt(i + 1);
+                        if (next == '"' || next == '\\') {
+                            current.append(next);
+                            i++;
+                        } else {
+                            current.append('\\');
+                            current.append(next);
+                            i++;
+                        }
+                    } else {
+                        current.append('\\');
+                    }
                 } else {
-                    current.append('\\');
+                    current.append(ch);
                 }
             } else if (ch == '\'' && !inDoubleQuote) {
                 inSingleQuote = !inSingleQuote;
