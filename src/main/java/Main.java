@@ -7,6 +7,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         // TODO: Uncomment the code below to pass the first stage
         Scanner scanner = new Scanner(System.in);
+        File currentDirectory = new File(System.getProperty("user.dir"));
 
         while (true) {
             System.out.print("$ ");
@@ -20,8 +21,16 @@ public class Main {
             } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
             } else if (input.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
-            } else if (input.equals("type exit") || input.equals("type echo") || input.equals("type pwd") || input.equals("type type")) {
+                System.out.println(currentDirectory.getAbsolutePath());
+            } else if (input.startsWith("cd ") && input.length() > 3 && input.charAt(3) == '/') {
+                String target = input.substring(3);
+                File targetDir = new File(target);
+                if (targetDir.exists() && targetDir.isDirectory()) {
+                    currentDirectory = targetDir.getCanonicalFile();
+                } else {
+                    System.out.println("cd: " + target + ": No such file or directory");
+                }
+            } else if (input.equals("type exit") || input.equals("type echo") || input.equals("type pwd") || input.equals("type cd") || input.equals("type type")) {
                 System.out.println(input.substring(5) + " is a shell builtin");
             } else if (input.startsWith("type ")) {
                 String cmd = input.substring(5);
@@ -40,6 +49,7 @@ public class Main {
                         command.add(part);
                     }
                     ProcessBuilder builder = new ProcessBuilder(command);
+                    builder.directory(currentDirectory);
                     builder.inheritIO();
                     Process process = builder.start();
                     process.waitFor();
