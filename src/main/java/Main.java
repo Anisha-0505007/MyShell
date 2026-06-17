@@ -22,6 +22,14 @@ public class Main {
                 System.out.println(input.substring(5));
             } else if (input.equals("pwd")) {
                 System.out.println(currentDirectory.getAbsolutePath());
+            } else if (input.equals("cd ~")) {
+                String home = System.getenv("HOME");
+                File targetDir = home == null ? null : new File(home);
+                if (targetDir != null && targetDir.exists() && targetDir.isDirectory()) {
+                    currentDirectory = targetDir.getCanonicalFile();
+                } else {
+                    System.out.println("cd: ~: No such file or directory");
+                }
             } else if (input.startsWith("cd ") && input.length() > 3) {
                 String target = input.substring(3);
                 File targetDir = target.startsWith("/") ? new File(target) : new File(currentDirectory, target);
