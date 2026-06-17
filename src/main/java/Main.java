@@ -8,10 +8,14 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         String command = scanner.nextLine();
         // Prints the "<command>: command not found" message
+        
         System.out.println(command + ": command not found");
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
+            if (input.equals("exit")) {
+                break;
+            }
             System.out.println(input + ": command not found");
         }
     }
