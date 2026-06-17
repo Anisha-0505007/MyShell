@@ -22,9 +22,9 @@ public class Main {
                 System.out.println(input.substring(5));
             } else if (input.equals("pwd")) {
                 System.out.println(currentDirectory.getAbsolutePath());
-            } else if (input.startsWith("cd ") && input.length() > 3 && input.charAt(3) == '/') {
+            } else if (input.startsWith("cd ") && input.length() > 3) {
                 String target = input.substring(3);
-                File targetDir = new File(target);
+                File targetDir = target.startsWith("/") ? new File(target) : new File(currentDirectory, target);
                 if (targetDir.exists() && targetDir.isDirectory()) {
                     currentDirectory = targetDir.getCanonicalFile();
                 } else {
