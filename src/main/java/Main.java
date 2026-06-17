@@ -19,7 +19,9 @@ public class Main {
                 System.out.println("");
             } else if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
-            } else if (input.equals("type exit") || input.equals("type echo") || input.equals("type type")) {
+            } else if (input.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            } else if (input.equals("type exit") || input.equals("type echo") || input.equals("type pwd") || input.equals("type type")) {
                 System.out.println(input.substring(5) + " is a shell builtin");
             } else if (input.startsWith("type ")) {
                 String cmd = input.substring(5);
