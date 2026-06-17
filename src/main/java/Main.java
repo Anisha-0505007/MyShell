@@ -7,9 +7,15 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
         String command = scanner.nextLine();
-        // Prints the "<command>: command not found" message
-        
-        System.out.println(command + ": command not found");
+        // Print the result of the first command
+        if (command.equals("exit")) {
+            return;
+        } else if (command.startsWith("echo ")) {
+            System.out.println(command.substring( 5));
+        } else {
+            System.out.println(command + ": command not found");
+        }
+
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
@@ -21,7 +27,7 @@ public class Main {
             } else {
                 System.out.println(input + ": command not found");
             }
-            System.out.println(input+ ": command not found");
+            //System.out.println(input+ ": command not found");
         }
     }
 }
