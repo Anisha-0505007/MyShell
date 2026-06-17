@@ -85,15 +85,16 @@ public class Main {
                         System.out.println("cd: " + target + ": No such file or directory");
                     }
                 }
-            } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type"))) {
-                System.out.println(parts[1] + " is a shell builtin");
+            }
+            else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type"))) {
+                outputStream.println(parts[1] + " is a shell builtin");
             } else if (command.equals("type") && parts.length > 1) {
                 String cmd = parts[1];
                 File executable = findExecutable(cmd);
                 if (executable != null) {
-                    System.out.println(cmd + " is " + executable.getPath());
+                    outputStream.println(cmd + " is " + executable.getPath());
                 } else {
-                    System.out.println(cmd + ": not found");
+                    outputStream.println(cmd + ": not found");
                 }
             } else {
                 File executable = findExecutable(parts[0]);
@@ -120,6 +121,7 @@ public class Main {
                 outputStream.close();
             }
         }
+    }
     }
 
     private static File findExecutable(String cmd) {
