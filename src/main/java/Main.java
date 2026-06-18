@@ -14,6 +14,11 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
+            String tabCompletion = completeBuiltinCommand(input);
+            if (tabCompletion != null) {
+                System.out.println(tabCompletion);
+                continue;
+            }
             String[] parts = splitArguments(input);
             if (parts.length == 0) {
                 continue;
@@ -182,6 +187,40 @@ public class Main {
             }
         }
         return null;
+    }
+
+    private static String completeBuiltinCommand(String input) {
+        int tabIndex = input.indexOf('\t');
+        if (tabIndex < 0) {
+            return null;
+        }
+
+        int tokenStart = tabIndex;
+        while (tokenStart > 0 && !Character.isWhitespace(input.charAt(tokenStart - 1))) {
+            tokenStart--;
+        }
+
+        String partial = input.substring(tokenStart, tabIndex);
+        String completion = completeBuiltin(partial);
+        if (completion == null) {
+            return null;
+        }
+
+        return input.substring(0, tokenStart) + completion + " " + input.substring(tabIndex + 1);
+    }
+
+    private static String completeBuiltin(String partial) {
+        String[] builtins = {"echo", "exit"};
+        String match = null;
+        for (String builtin : builtins) {
+            if (builtin.startsWith(partial)) {
+                if (match != null) {
+                    return null;
+                }
+                match = builtin;
+            }
+        }
+        return match;
     }
 
     private static String[] splitArguments(String input) {
