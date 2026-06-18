@@ -252,14 +252,44 @@ public class Main {
                 String current = sb.toString();
                 if (!current.contains(" ") && !current.isEmpty()) {
                     String[] builtins = {"echo", "exit", "pwd", "cd", "type"};
-                    List<String> matches = new ArrayList<>();
+                    java.util.Set<String> matches = new java.util.TreeSet<>();
                     for (String b : builtins) {
                         if (b.startsWith(current)) {
                             matches.add(b);
                         }
                     }
+                    String pathEnv = System.getenv("PATH");
+                    if (pathEnv != null) {
+                        for (String dir : pathEnv.split(File.pathSeparator, -1)) {
+                            if (dir.isEmpty()) {
+                                continue;
+                            }
+                            File folder = new File(dir);
+                            try {
+                                if (folder.exists() && folder.isDirectory()) {
+                                    File[] files = folder.listFiles();
+                                    if (files != null) {
+                                        for (File f : files) {
+                                            try {
+                                                if (f.isFile() && f.canExecute()) {
+                                                    String name = f.getName();
+                                                    if (name.startsWith(current)) {
+                                                        matches.add(name);
+                                                    }
+                                                }
+                                            } catch (Exception e) {
+                                                // Ignore individual file errors
+                                            }
+                                        }
+                                    }
+                                }
+                            } catch (Exception e) {
+                                // Ignore directory access errors
+                            }
+                        }
+                    }
                     if (matches.size() == 1) {
-                        String match = matches.get(0);
+                        String match = matches.iterator().next();
                         String suffix = match.substring(current.length()) + " ";
                         sb.append(suffix);
                         System.out.print(suffix);
