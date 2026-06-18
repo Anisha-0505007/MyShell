@@ -6,6 +6,9 @@ import java.util.List;
 import java.io.IOException;
 
 public class Main {
+    private static int consecutiveTabs = 0;
+    private static String lastTabPrefix = "";
+
     public static void main(String[] args) throws Exception {
         boolean isInteractive = System.console() != null;
 
@@ -232,6 +235,10 @@ public class Main {
         StringBuilder sb = new StringBuilder();
         while (true) {
             int c = System.in.read();
+            if (c != 9) {
+                consecutiveTabs = 0;
+                lastTabPrefix = "";
+            }
             if (c == -1) {
                 if (sb.length() == 0) {
                     return null;
@@ -308,6 +315,23 @@ public class Main {
                         sb.append(suffix);
                         System.out.print(suffix);
                         System.out.flush();
+                        consecutiveTabs = 0;
+                        lastTabPrefix = "";
+                    } else if (matches.size() > 1) {
+                        if (current.equals(lastTabPrefix)) {
+                            consecutiveTabs++;
+                        } else {
+                            consecutiveTabs = 1;
+                            lastTabPrefix = current;
+                        }
+                        if (consecutiveTabs == 1) {
+                            System.out.print("\u0007");
+                            System.out.flush();
+                        } else if (consecutiveTabs >= 2) {
+                            System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
+                            System.out.flush();
+                            consecutiveTabs = 0;
+                        }
                     } else {
                         System.out.print("\u0007");
                         System.out.flush();
