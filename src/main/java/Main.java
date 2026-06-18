@@ -28,7 +28,7 @@ public class Main {
             String input;
             if (isInteractive) {
                 setRawMode();
-                input = readLineRaw();
+                input = readLineRaw(currentDirectory);
                 setCookedMode();
             } else {
                 if (!scanner.hasNextLine()) {
@@ -231,7 +231,7 @@ public class Main {
         }
     }
 
-    private static String readLineRaw() throws Exception {
+    private static String readLineRaw(File currentDirectory) throws Exception {
         StringBuilder sb = new StringBuilder();
         while (true) {
             int c = System.in.read();
@@ -271,7 +271,55 @@ public class Main {
             }
             if (c == 9) { // Tab key
                 String current = sb.toString();
-                if (!current.contains(" ") && !current.isEmpty()) {
+                if (current.contains(" ") && !current.isEmpty()) {
+                    String prefix = getFilenameCompletionPrefix(current);
+                    java.util.Set<String> matches = getFilenameMatches(currentDirectory, prefix);
+                    if (!matches.isEmpty()) {
+                        if (matches.size() == 1) {
+                            String match = matches.iterator().next();
+                            if (match.equals(prefix)) {
+                                sb.append(" ");
+                                System.out.print(" ");
+                                System.out.flush();
+                            } else {
+                                String suffix = match.substring(prefix.length()) + " ";
+                                sb.append(suffix);
+                                System.out.print(suffix);
+                                System.out.flush();
+                            }
+                            consecutiveTabs = 0;
+                            lastTabPrefix = "";
+                        } else {
+                            String lcp = getLongestCommonPrefix(matches);
+                            if (lcp.length() > prefix.length()) {
+                                String suffix = lcp.substring(prefix.length());
+                                sb.append(suffix);
+                                System.out.print(suffix);
+                                System.out.flush();
+                                consecutiveTabs = 0;
+                                lastTabPrefix = "";
+                            } else {
+                                if (prefix.equals(lastTabPrefix)) {
+                                    consecutiveTabs++;
+                                } else {
+                                    consecutiveTabs = 1;
+                                    lastTabPrefix = prefix;
+                                }
+                                if (consecutiveTabs == 1) {
+                                    System.out.print("\u0007");
+                                    System.out.flush();
+                                } else if (consecutiveTabs >= 2) {
+                                    System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
+                                    System.out.flush();
+                                    consecutiveTabs = 0;
+                                }
+                            }
+                        }
+                    } else {
+                        System.out.print("\u0007");
+                        System.out.flush();
+                    }
+                } else if (!current.contains(" ") && !current.isEmpty()) {
                     String[] builtins = {"echo", "exit", "pwd", "cd", "type"};
                     java.util.Set<String> matches = new java.util.TreeSet<>();
                     for (String b : builtins) {
@@ -395,6 +443,29 @@ public class Main {
             }
         }
         return prefix;
+    }
+
+    static String getFilenameCompletionPrefix(String input) {
+        int lastSpace = input.lastIndexOf(' ');
+        if (lastSpace == -1) {
+            return input;
+        }
+        return input.substring(lastSpace + 1);
+    }
+
+    static java.util.Set<String> getFilenameMatches(File currentDirectory, String prefix) {
+        java.util.Set<String> matches = new java.util.TreeSet<>();
+        File[] files = currentDirectory.listFiles();
+        if (files == null) {
+            return matches;
+        }
+        for (File file : files) {
+            String name = file.getName();
+            if (name.startsWith(prefix)) {
+                matches.add(name);
+            }
+        }
+        return matches;
     }
 
     private static String[] splitArguments(String input) {
