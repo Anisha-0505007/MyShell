@@ -7,19 +7,33 @@ import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            setCookedMode();
-        }));
+        boolean isInteractive = System.console() != null;
+
+        if (isInteractive) {
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                setCookedMode();
+            }));
+        }
 
         File currentDirectory = new File(System.getProperty("user.dir"));
+        java.util.Scanner scanner = isInteractive ? null : new java.util.Scanner(System.in);
 
         while (true) {
             System.out.print("$ ");
             System.out.flush();
 
-            setRawMode();
-            String input = readLineRaw();
-            setCookedMode();
+            String input;
+            if (isInteractive) {
+                setRawMode();
+                input = readLineRaw();
+                setCookedMode();
+            } else {
+                if (!scanner.hasNextLine()) {
+                    input = null;
+                } else {
+                    input = scanner.nextLine();
+                }
+            }
 
             if (input == null) {
                 break;
