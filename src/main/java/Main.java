@@ -251,7 +251,7 @@ public class Main {
             if (c == 9) { // Tab key
                 String current = sb.toString();
                 if (!current.contains(" ") && !current.isEmpty()) {
-                    String[] builtins = {"echo", "exit"};
+                    String[] builtins = {"echo", "exit", "pwd", "cd", "type"};
                     List<String> matches = new ArrayList<>();
                     for (String b : builtins) {
                         if (b.startsWith(current)) {
