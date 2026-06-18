@@ -3,21 +3,26 @@ import java.io.FileOutputStream;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
+import java.io.IOException;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        // TODO: Uncomment the code below to pass the first stage
-        Scanner scanner = new Scanner(System.in);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            setCookedMode();
+        }));
+
         File currentDirectory = new File(System.getProperty("user.dir"));
 
         while (true) {
             System.out.print("$ ");
-            String input = scanner.nextLine();
-            String tabCompletion = completeBuiltinCommand(input);
-            if (tabCompletion != null) {
-                System.out.println(tabCompletion);
-                continue;
+            System.out.flush();
+
+            setRawMode();
+            String input = readLineRaw();
+            setCookedMode();
+
+            if (input == null) {
+                break;
             }
             String[] parts = splitArguments(input);
             if (parts.length == 0) {
@@ -189,38 +194,105 @@ public class Main {
         return null;
     }
 
-    private static String completeBuiltinCommand(String input) {
-        int tabIndex = input.indexOf('\t');
-        if (tabIndex < 0) {
-            return null;
+    private static void setRawMode() {
+        try {
+            String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
+            Process p = Runtime.getRuntime().exec(cmd);
+            p.waitFor();
+        } catch (Exception e) {
+            // Ignore
         }
-
-        int tokenStart = tabIndex;
-        while (tokenStart > 0 && !Character.isWhitespace(input.charAt(tokenStart - 1))) {
-            tokenStart--;
-        }
-
-        String partial = input.substring(tokenStart, tabIndex);
-        String completion = completeBuiltin(partial);
-        if (completion == null) {
-            return null;
-        }
-
-        return input.substring(0, tokenStart) + completion + " " + input.substring(tabIndex + 1);
     }
 
-    private static String completeBuiltin(String partial) {
-        String[] builtins = {"echo", "exit"};
-        String match = null;
-        for (String builtin : builtins) {
-            if (builtin.startsWith(partial)) {
-                if (match != null) {
+    private static void setCookedMode() {
+        try {
+            String[] cmd = {"/bin/sh", "-c", "stty sane </dev/tty"};
+            Process p = Runtime.getRuntime().exec(cmd);
+            p.waitFor();
+        } catch (Exception e) {
+            // Ignore
+        }
+    }
+
+    private static String readLineRaw() throws Exception {
+        StringBuilder sb = new StringBuilder();
+        while (true) {
+            int c = System.in.read();
+            if (c == -1) {
+                if (sb.length() == 0) {
                     return null;
                 }
-                match = builtin;
+                break;
+            }
+            if (c == 4) { // Ctrl+D
+                if (sb.length() == 0) {
+                    return null;
+                }
+                continue;
+            }
+            if (c == 3) { // Ctrl+C
+                System.out.print("^C\r\n");
+                System.out.flush();
+                return "";
+            }
+            if (c == 13 || c == 10) { // Enter key
+                System.out.print("\r\n");
+                System.out.flush();
+                break;
+            }
+            if (c == 127 || c == 8) { // Backspace or Delete
+                if (sb.length() > 0) {
+                    sb.deleteCharAt(sb.length() - 1);
+                    System.out.print("\b \b");
+                    System.out.flush();
+                }
+                continue;
+            }
+            if (c == 9) { // Tab key
+                String current = sb.toString();
+                if (!current.contains(" ") && !current.isEmpty()) {
+                    String[] builtins = {"echo", "exit"};
+                    List<String> matches = new ArrayList<>();
+                    for (String b : builtins) {
+                        if (b.startsWith(current)) {
+                            matches.add(b);
+                        }
+                    }
+                    if (matches.size() == 1) {
+                        String match = matches.get(0);
+                        String suffix = match.substring(current.length()) + " ";
+                        sb.append(suffix);
+                        System.out.print(suffix);
+                        System.out.flush();
+                    } else {
+                        System.out.print("\u0007");
+                        System.out.flush();
+                    }
+                } else {
+                    System.out.print("\u0007");
+                    System.out.flush();
+                }
+                continue;
+            }
+            if (c == 27) { // Escape code
+                if (System.in.available() > 0) {
+                    int next1 = System.in.read();
+                    if (next1 == '[') {
+                        if (System.in.available() > 0) {
+                            int next2 = System.in.read();
+                        }
+                    }
+                }
+                continue;
+            }
+            if (c >= 32 && c <= 126) {
+                char ch = (char) c;
+                sb.append(ch);
+                System.out.print(ch);
+                System.out.flush();
             }
         }
-        return match;
+        return sb.toString();
     }
 
     private static String[] splitArguments(String input) {
