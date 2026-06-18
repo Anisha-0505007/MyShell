@@ -271,59 +271,19 @@ public class Main {
             }
             if (c == 9) { // Tab key
                 String current = sb.toString();
-                if (current.contains(" ") && !current.isEmpty()) {
-                    String prefix = getFilenameCompletionPrefix(current);
-                    java.util.Set<String> matches = getFilenameMatches(currentDirectory, prefix);
-                    if (!matches.isEmpty()) {
-                        if (matches.size() == 1) {
-                            String match = matches.iterator().next();
-                            if (match.equals(prefix)) {
-                                sb.append(" ");
-                                System.out.print(" ");
-                                System.out.flush();
-                            } else {
-                                String suffix = match.substring(prefix.length()) + " ";
-                                sb.append(suffix);
-                                System.out.print(suffix);
-                                System.out.flush();
-                            }
-                            consecutiveTabs = 0;
-                            lastTabPrefix = "";
-                        } else {
-                            String lcp = getLongestCommonPrefix(matches);
-                            if (lcp.length() > prefix.length()) {
-                                String suffix = lcp.substring(prefix.length());
-                                sb.append(suffix);
-                                System.out.print(suffix);
-                                System.out.flush();
-                                consecutiveTabs = 0;
-                                lastTabPrefix = "";
-                            } else {
-                                if (prefix.equals(lastTabPrefix)) {
-                                    consecutiveTabs++;
-                                } else {
-                                    consecutiveTabs = 1;
-                                    lastTabPrefix = prefix;
-                                }
-                                if (consecutiveTabs == 1) {
-                                    System.out.print("\u0007");
-                                    System.out.flush();
-                                } else if (consecutiveTabs >= 2) {
-                                    System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
-                                    System.out.flush();
-                                    consecutiveTabs = 0;
-                                }
-                            }
-                        }
-                    } else {
-                        System.out.print("\u0007");
-                        System.out.flush();
-                    }
-                } else if (!current.contains(" ") && !current.isEmpty()) {
+                if (current.isEmpty()) {
+                    System.out.print("\u0007");
+                    System.out.flush();
+                    continue;
+                }
+
+                int tokenStart = Math.max(current.lastIndexOf(' ') + 1, 0);
+                String prefix = current.substring(tokenStart);
+                java.util.Set<String> matches = new java.util.TreeSet<>();
+                if (tokenStart == 0) {
                     String[] builtins = {"echo", "exit", "pwd", "cd", "type"};
-                    java.util.Set<String> matches = new java.util.TreeSet<>();
                     for (String b : builtins) {
-                        if (b.startsWith(current)) {
+                        if (b.startsWith(prefix)) {
                             matches.add(b);
                         }
                     }
@@ -342,7 +302,7 @@ public class Main {
                                             try {
                                                 if (f.isFile() && f.canExecute()) {
                                                     String name = f.getName();
-                                                    if (name.startsWith(current)) {
+                                                    if (name.startsWith(prefix)) {
                                                         matches.add(name);
                                                     }
                                                 }
@@ -357,50 +317,50 @@ public class Main {
                             }
                         }
                     }
-                    if (!matches.isEmpty()) {
-                        if (matches.size() == 1) {
-                            String match = matches.iterator().next();
-                            if (match.equals(current)) {
-                                sb.append(" ");
-                                System.out.print(" ");
-                                System.out.flush();
-                            } else {
-                                String suffix = match.substring(current.length()) + " ";
-                                sb.append(suffix);
-                                System.out.print(suffix);
-                                System.out.flush();
-                            }
+                }
+
+                matches.addAll(getFilenameMatches(currentDirectory, prefix));
+
+                if (!matches.isEmpty()) {
+                    if (matches.size() == 1) {
+                        String match = matches.iterator().next();
+                        if (match.equals(prefix)) {
+                            sb.replace(tokenStart, sb.length(), match + " ");
+                            System.out.print(" ");
+                            System.out.flush();
+                        } else {
+                            String replacement = match + " ";
+                            sb.replace(tokenStart, sb.length(), replacement);
+                            System.out.print(replacement.substring(prefix.length()));
+                            System.out.flush();
+                        }
+                        consecutiveTabs = 0;
+                        lastTabPrefix = "";
+                    } else {
+                        String lcp = getLongestCommonPrefix(matches);
+                        if (lcp.length() > prefix.length()) {
+                            String replacement = lcp;
+                            sb.replace(tokenStart, sb.length(), current.substring(0, tokenStart) + replacement);
+                            System.out.print(replacement.substring(prefix.length()));
+                            System.out.flush();
                             consecutiveTabs = 0;
                             lastTabPrefix = "";
                         } else {
-                            String lcp = getLongestCommonPrefix(matches);
-                            if (lcp.length() > current.length()) {
-                                String suffix = lcp.substring(current.length());
-                                sb.append(suffix);
-                                System.out.print(suffix);
+                            if (prefix.equals(lastTabPrefix)) {
+                                consecutiveTabs++;
+                            } else {
+                                consecutiveTabs = 1;
+                                lastTabPrefix = prefix;
+                            }
+                            if (consecutiveTabs == 1) {
+                                System.out.print("\u0007");
+                                System.out.flush();
+                            } else if (consecutiveTabs >= 2) {
+                                System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
                                 System.out.flush();
                                 consecutiveTabs = 0;
-                                lastTabPrefix = "";
-                            } else {
-                                if (current.equals(lastTabPrefix)) {
-                                    consecutiveTabs++;
-                                } else {
-                                    consecutiveTabs = 1;
-                                    lastTabPrefix = current;
-                                }
-                                if (consecutiveTabs == 1) {
-                                    System.out.print("\u0007");
-                                    System.out.flush();
-                                } else if (consecutiveTabs >= 2) {
-                                    System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
-                                    System.out.flush();
-                                    consecutiveTabs = 0;
-                                }
                             }
                         }
-                    } else {
-                        System.out.print("\u0007");
-                        System.out.flush();
                     }
                 } else {
                     System.out.print("\u0007");
