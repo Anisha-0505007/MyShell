@@ -309,28 +309,46 @@ public class Main {
                             }
                         }
                     }
-                    if (matches.size() == 1) {
-                        String match = matches.iterator().next();
-                        String suffix = match.substring(current.length()) + " ";
-                        sb.append(suffix);
-                        System.out.print(suffix);
-                        System.out.flush();
-                        consecutiveTabs = 0;
-                        lastTabPrefix = "";
-                    } else if (matches.size() > 1) {
-                        if (current.equals(lastTabPrefix)) {
-                            consecutiveTabs++;
-                        } else {
-                            consecutiveTabs = 1;
-                            lastTabPrefix = current;
-                        }
-                        if (consecutiveTabs == 1) {
-                            System.out.print("\u0007");
-                            System.out.flush();
-                        } else if (consecutiveTabs >= 2) {
-                            System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
-                            System.out.flush();
+                    if (!matches.isEmpty()) {
+                        if (matches.size() == 1) {
+                            String match = matches.iterator().next();
+                            if (match.equals(current)) {
+                                sb.append(" ");
+                                System.out.print(" ");
+                                System.out.flush();
+                            } else {
+                                String suffix = match.substring(current.length()) + " ";
+                                sb.append(suffix);
+                                System.out.print(suffix);
+                                System.out.flush();
+                            }
                             consecutiveTabs = 0;
+                            lastTabPrefix = "";
+                        } else {
+                            String lcp = getLongestCommonPrefix(matches);
+                            if (lcp.length() > current.length()) {
+                                String suffix = lcp.substring(current.length());
+                                sb.append(suffix);
+                                System.out.print(suffix);
+                                System.out.flush();
+                                consecutiveTabs = 0;
+                                lastTabPrefix = "";
+                            } else {
+                                if (current.equals(lastTabPrefix)) {
+                                    consecutiveTabs++;
+                                } else {
+                                    consecutiveTabs = 1;
+                                    lastTabPrefix = current;
+                                }
+                                if (consecutiveTabs == 1) {
+                                    System.out.print("\u0007");
+                                    System.out.flush();
+                                } else if (consecutiveTabs >= 2) {
+                                    System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
+                                    System.out.flush();
+                                    consecutiveTabs = 0;
+                                }
+                            }
                         }
                     } else {
                         System.out.print("\u0007");
@@ -361,6 +379,22 @@ public class Main {
             }
         }
         return sb.toString();
+    }
+
+    private static String getLongestCommonPrefix(java.util.Collection<String> strs) {
+        if (strs == null || strs.isEmpty()) {
+            return "";
+        }
+        String prefix = strs.iterator().next();
+        for (String s : strs) {
+            while (!s.startsWith(prefix)) {
+                prefix = prefix.substring(0, prefix.length() - 1);
+                if (prefix.isEmpty()) {
+                    return "";
+                }
+            }
+        }
+        return prefix;
     }
 
     private static String[] splitArguments(String input) {
