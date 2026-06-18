@@ -22,6 +22,7 @@ public class Main {
             String outputRedirect = null;
             boolean outputAppend = false;
             String errorRedirect = null;
+            boolean errorAppend = false;
             List<String> partsList = new ArrayList<>();
             for (String part : parts) {
                 partsList.add(part);
@@ -40,8 +41,15 @@ public class Main {
                     partsList.remove(i + 1);
                     partsList.remove(i);
                     i--;
+                } else if ((part.equals("2>>")) && i + 1 < partsList.size()) {
+                    errorRedirect = partsList.get(i + 1);
+                    errorAppend = true;
+                    partsList.remove(i + 1);
+                    partsList.remove(i);
+                    i--;
                 } else if (part.equals("2>") && i + 1 < partsList.size()) {
                     errorRedirect = partsList.get(i + 1);
+                    errorAppend = false;
                     partsList.remove(i + 1);
                     partsList.remove(i);
                     i--;
@@ -70,7 +78,7 @@ public class Main {
             }
             if (errorRedirect != null) {
                 errorRedirectFile = errorRedirect.startsWith("/") ? new File(errorRedirect) : new File(currentDirectory, errorRedirect);
-                errorStream = new PrintStream(new FileOutputStream(errorRedirectFile));
+                errorStream = new PrintStream(new FileOutputStream(errorRedirectFile, errorAppend));
                 ownsErrorStream = true;
             }
 
@@ -136,7 +144,11 @@ public class Main {
                             builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
                         if (errorRedirectFile != null) {
-                            builder.redirectError(errorRedirectFile);
+                            if (errorAppend) {
+                                builder.redirectError(ProcessBuilder.Redirect.appendTo(errorRedirectFile));
+                            } else {
+                                builder.redirectError(errorRedirectFile);
+                            }
                         } else {
                             builder.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
