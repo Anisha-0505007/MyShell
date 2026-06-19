@@ -10,19 +10,19 @@ public class Main {
     private static final java.util.List<BackgroundJob> jobs = new java.util.ArrayList<>();
 
     private static int getNextJobId() {
-        java.util.Set<Integer> usedIds = new java.util.TreeSet<>();
+        jobs.removeIf(job -> !isJobAlive(job)); // remove finished jobs first
+        if (jobs.isEmpty()) {
+            return 1;
+        }
+        java.util.Set<Integer> used = new java.util.TreeSet<>();
         for (BackgroundJob job : jobs) {
-            usedIds.add(job.id);
+            used.add(job.id);
         }
-        int nextId = 1;
-        for (int used : usedIds) {
-            if (used == nextId) {
-                nextId++;
-            } else if (used > nextId) {
-                break;
-            }
+        int id = 1;
+        while (used.contains(id)) {
+            id++;
         }
-        return nextId;
+        return id;
     }
 
     private static class BackgroundJob {
@@ -243,12 +243,18 @@ public class Main {
                         }
                         Process process = builder.start();
                         if (background) {
+                            jobs.removeIf(job -> !isJobAlive(job));
                             int jobId = getNextJobId();
-                            jobs.add(new BackgroundJob(jobId, process, String.join(" ", parts)));
+                            jobs.add(new BackgroundJob(
+                                jobId,
+                                process,
+                                String.join(" ", parts)
+                            ));
                             if (isInteractive) {
                                 clearCurrentLine(outputStream);
                             }
-                            rawPrintln(outputStream, "[" + jobId + "] " + process.pid());
+                            rawPrintln(outputStream,
+                                "[" + jobId + "] " + process.pid());
                         } else {
                             process.waitFor();
                         }
@@ -389,29 +395,14 @@ public class Main {
             String completion = match.substring(prefix.length());
             buffer.append(completion);
             System.out.print(completion);
-            if (!completion.endsWith("/")) {
+            if (!match.endsWith("/")) {
                 buffer.append(' ');
-                System.out.print(' ');
+                System.out.print(" ");
             }
             System.out.flush();
             return;
         }
-        String commonPrefix = getLongestCommonPrefix(matches);
-        if (commonPrefix.length() > prefix.length()) {
-            String completion = commonPrefix.substring(prefix.length());
-            buffer.append(completion);
-            System.out.print(completion);
-            System.out.flush();
-            return;
-        }
-        System.out.println();
-        for (String match : matches) {
-            System.out.println(match);
-        }
-        System.out.flush();
-        clearCurrentLine(System.out);
-        System.out.print("$ " + line);
-        System.out.flush();
+        beep();
     }
 
     private static void clearCurrentLine(PrintStream out) {
