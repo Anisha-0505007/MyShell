@@ -8,6 +8,7 @@ import java.io.IOException;
 public class Main {
     private static int consecutiveTabs = 0;
     private static String lastTabPrefix = "";
+    private static boolean rawModeEnabled = false;
     private static int nextJobId = 1;
     private static final java.util.List<BackgroundJob> jobs = new java.util.ArrayList<>();
 
@@ -274,10 +275,13 @@ public class Main {
     }
 
     private static void setRawMode() {
+        rawModeEnabled = false;
         try {
             String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
             Process p = Runtime.getRuntime().exec(cmd);
-            p.waitFor();
+            if (p.waitFor() == 0) {
+                rawModeEnabled = true;
+            }
         } catch (Exception e) {
             // Ignore
         }
@@ -442,8 +446,10 @@ public class Main {
             if (c >= 32 && c <= 126) {
                 char ch = (char) c;
                 sb.append(ch);
-                System.out.print(ch);
-                System.out.flush();
+                if (rawModeEnabled) {
+                    System.out.print(ch);
+                    System.out.flush();
+                }
             }
         }
         return sb.toString();
