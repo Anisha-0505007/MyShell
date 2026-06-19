@@ -93,55 +93,23 @@ public class Main {
             // Check for pipe
             List<String> pipeSegments = splitOnPipe(input);
             if (pipeSegments.size() > 1) {
-                String[] argsA = splitArguments(pipeSegments.get(0).trim());
-                String[] argsB = splitArguments(pipeSegments.get(pipeSegments.size() - 1).trim());
-                if (argsA.length == 0 || argsB.length == 0) continue;
+                List<String[]> allArgs = new ArrayList<>();
+                boolean anyBuiltin = false;
+                for (String segment : pipeSegments) {
+                    String[] segArgs = splitArguments(segment.trim());
+                    allArgs.add(segArgs);
+                    if (segArgs.length > 0 && isBuiltinCommand(segArgs[0])) {
+                        anyBuiltin = true;
+                    }
+                }
 
-                boolean aBuiltin = isBuiltinCommand(argsA[0]);
-                boolean bBuiltin = isBuiltinCommand(argsB[0]);
-
-                if (aBuiltin && !bBuiltin) {
-                    // Builtin | External
-                    byte[] builtinOutput = executeBuiltinCapture(argsA, currentDirectory);
-                    List<String> cmdArgs = new ArrayList<>();
-                    for (String p : argsB) cmdArgs.add(p);
-                    ProcessBuilder pb = new ProcessBuilder(cmdArgs);
-                    pb.directory(currentDirectory);
-                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                    Process process = pb.start();
-                    process.getOutputStream().write(builtinOutput);
-                    process.getOutputStream().close();
-                    process.waitFor();
-                } else if (!aBuiltin && bBuiltin) {
-                    // External | Builtin
-                    List<String> cmdArgs = new ArrayList<>();
-                    for (String p : argsA) cmdArgs.add(p);
-                    ProcessBuilder pb = new ProcessBuilder(cmdArgs);
-                    pb.directory(currentDirectory);
-                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                    Process process = pb.start();
-                    // Drain stdout so external process doesn't block
-                    Thread drainer = new Thread(() -> {
-                        try { process.getInputStream().readAllBytes(); } catch (IOException e) {}
-                    });
-                    drainer.start();
-                    executeBuiltinPipeline(argsB, currentDirectory, System.out, System.err);
-                    process.waitFor();
-                    drainer.join();
-                } else if (aBuiltin && bBuiltin) {
-                    // Both builtins
-                    executeBuiltinCapture(argsA, currentDirectory);
-                    executeBuiltinPipeline(argsB, currentDirectory, System.out, System.err);
-                } else {
-                    // Both external - use startPipeline
+                if (!anyBuiltin) {
+                    // All external - use startPipeline for parallel streaming
                     List<ProcessBuilder> builders = new ArrayList<>();
-                    for (String segment : pipeSegments) {
-                        String[] segParts = splitArguments(segment.trim());
-                        if (segParts.length == 0) continue;
+                    for (String[] segArgs : allArgs) {
+                        if (segArgs.length == 0) continue;
                         List<String> cmdArgs = new ArrayList<>();
-                        for (String p : segParts) cmdArgs.add(p);
+                        for (String p : segArgs) cmdArgs.add(p);
                         ProcessBuilder pb = new ProcessBuilder(cmdArgs);
                         pb.directory(currentDirectory);
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
@@ -153,6 +121,51 @@ public class Main {
                         List<Process> processes = ProcessBuilder.startPipeline(builders);
                         for (Process p : processes) {
                             p.waitFor();
+                        }
+                    }
+                } else {
+                    // Mixed pipeline with builtins - sequential byte passing
+                    byte[] pipeData = null;
+                    for (int idx = 0; idx < allArgs.size(); idx++) {
+                        String[] pipeArgs = allArgs.get(idx);
+                        if (pipeArgs.length == 0) continue;
+                        boolean isLast = (idx == allArgs.size() - 1);
+                        boolean isBuiltin = isBuiltinCommand(pipeArgs[0]);
+
+                        if (isBuiltin) {
+                            if (isLast) {
+                                executeBuiltinPipeline(pipeArgs, currentDirectory, System.out, System.err);
+                            } else {
+                                pipeData = executeBuiltinCapture(pipeArgs, currentDirectory);
+                            }
+                        } else {
+                            List<String> cmdArgs = new ArrayList<>();
+                            for (String p : pipeArgs) cmdArgs.add(p);
+                            ProcessBuilder pb = new ProcessBuilder(cmdArgs);
+                            pb.directory(currentDirectory);
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                            if (pipeData == null && idx == 0) {
+                                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                            if (isLast) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+
+                            Process process = pb.start();
+
+                            if (pipeData != null) {
+                                process.getOutputStream().write(pipeData);
+                                process.getOutputStream().close();
+                                pipeData = null;
+                            }
+
+                            if (isLast) {
+                                process.waitFor();
+                            } else {
+                                pipeData = process.getInputStream().readAllBytes();
+                                process.waitFor();
+                            }
                         }
                     }
                 }
