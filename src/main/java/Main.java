@@ -178,20 +178,35 @@ public class Main {
                 } else if (command.equals("complete") && parts.length > 2 && parts[1].equals("-p")) {
                     outputStream.println("complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("jobs")) {
-                    java.util.List<BackgroundJob> activeJobs = new java.util.ArrayList<>();
-                    for (BackgroundJob job : jobs) {
-                        if (job.process.isAlive()) {
-                            activeJobs.add(job);
+                    java.util.List<BackgroundJob> currentJobs = new java.util.ArrayList<>(jobs);
+                    for (int index = 0; index < currentJobs.size(); index++) {
+                        BackgroundJob job = currentJobs.get(index);
+                        boolean alive;
+                        try {
+                            job.process.exitValue();
+                            alive = false;
+                        } catch (IllegalThreadStateException e) {
+                            alive = true;
                         }
+                        String status = alive ? "Running" : "Done";
+                        String marker;
+                        if (index == currentJobs.size() - 1) {
+                            marker = "+";
+                        } else if (index == currentJobs.size() - 2) {
+                            marker = "-";
+                        } else {
+                            marker = " ";
+                        }
+                        outputStream.println(formatJobLine(job.id, status, job.commandLine, marker));
                     }
-                    int count = activeJobs.size();
-                    for (int index = 0; index < count; index++) {
-                        BackgroundJob job = activeJobs.get(index);
-                        boolean isMostRecent = index == count - 1;
-                        boolean isPrevious = index == count - 2;
-                        String marker = isMostRecent ? "+" : isPrevious ? "-" : " ";
-                        outputStream.println(formatJobLine(job.id, job.getStatus(), job.commandLine, marker));
-                    }
+                    jobs.removeIf(job -> {
+                        try {
+                            job.process.exitValue();
+                            return true;
+                        } catch (IllegalThreadStateException e) {
+                            return false;
+                        }
+                    });
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
@@ -479,7 +494,8 @@ public class Main {
 
     static String formatJobLine(int id, String status, String commandLine, String marker) {
         String paddedStatus = String.format("%-24s", status);
-        return String.format("[%d]%s  %s %s &", id, marker, paddedStatus, commandLine);
+        String suffix = "Running".equals(status) ? " &" : "";
+        return String.format("[%d]%s  %s %s%s", id, marker, paddedStatus, commandLine, suffix);
     }
 
     static String getFilenameCompletionPrefix(String input) {
