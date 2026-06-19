@@ -387,52 +387,84 @@ public class Main {
 
     private static void handleTabCompletion(StringBuilder buffer, File currentDirectory) {
         String line = buffer.toString();
+
         String prefix = getFilenameCompletionPrefix(line);
+
         java.util.Set<String> matches =
                 getFilenameMatches(currentDirectory, prefix);
+
         if (matches.isEmpty()) {
             beep();
             return;
         }
-        // Single completion
+
+        // SINGLE MATCH → autocomplete immediately
         if (matches.size() == 1) {
+
             String match = matches.iterator().next();
-            String completion =
-                    match.substring(prefix.length());
-            buffer.append(completion);
-            System.out.print(completion);
-            if (!match.endsWith("/")) {
-                buffer.append(' ');
-                System.out.print(" ");
+
+            if (match.length() > prefix.length()) {
+
+                String completion =
+                        match.substring(prefix.length());
+
+                buffer.append(completion);
+
+                System.out.print(completion);
+
+                // add trailing space only for files
+                if (!match.endsWith("/")) {
+                    buffer.append(" ");
+                    System.out.print(" ");
+                }
+
+                System.out.flush();
             }
-            System.out.flush();
+
             lastTabPrefix = "";
             lastTabTime = 0;
+
             return;
         }
+
         long now = System.currentTimeMillis();
-        // first tab → bell only
+
+        // MULTIPLE MATCHES:
+        // first TAB → bell only
         if (!prefix.equals(lastTabPrefix)
                 || now - lastTabTime > 1000) {
+
             beep();
+
             lastTabPrefix = prefix;
             lastTabTime = now;
+
             return;
         }
-        // second tab → print candidates
+
+        // second TAB → print options
         System.out.println();
+
         boolean first = true;
+
         for (String match : matches) {
+
             if (!first) {
                 System.out.print("  ");
             }
+
             System.out.print(match);
+
             first = false;
         }
+
         System.out.println();
-        clearCurrentLine(System.out);
-        System.out.print("$ " + line);
+
+        System.out.print("$ ");
+        System.out.print(line);
+
         System.out.flush();
+
         lastTabPrefix = "";
         lastTabTime = 0;
     }
