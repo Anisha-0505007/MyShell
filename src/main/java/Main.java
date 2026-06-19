@@ -382,17 +382,23 @@ public class Main {
         }
     }
 
+    private static long lastTabTime = 0;
+    private static String lastTabPrefix = "";
+
     private static void handleTabCompletion(StringBuilder buffer, File currentDirectory) {
         String line = buffer.toString();
         String prefix = getFilenameCompletionPrefix(line);
-        java.util.Set<String> matches = getFilenameMatches(currentDirectory, prefix);
+        java.util.Set<String> matches =
+                getFilenameMatches(currentDirectory, prefix);
         if (matches.isEmpty()) {
             beep();
             return;
         }
+        // Single completion
         if (matches.size() == 1) {
             String match = matches.iterator().next();
-            String completion = match.substring(prefix.length());
+            String completion =
+                    match.substring(prefix.length());
             buffer.append(completion);
             System.out.print(completion);
             if (!match.endsWith("/")) {
@@ -400,9 +406,35 @@ public class Main {
                 System.out.print(" ");
             }
             System.out.flush();
+            lastTabPrefix = "";
+            lastTabTime = 0;
             return;
         }
-        beep();
+        long now = System.currentTimeMillis();
+        // first tab → bell only
+        if (!prefix.equals(lastTabPrefix)
+                || now - lastTabTime > 1000) {
+            beep();
+            lastTabPrefix = prefix;
+            lastTabTime = now;
+            return;
+        }
+        // second tab → print candidates
+        System.out.println();
+        boolean first = true;
+        for (String match : matches) {
+            if (!first) {
+                System.out.print("  ");
+            }
+            System.out.print(match);
+            first = false;
+        }
+        System.out.println();
+        clearCurrentLine(System.out);
+        System.out.print("$ " + line);
+        System.out.flush();
+        lastTabPrefix = "";
+        lastTabTime = 0;
     }
 
     private static void clearCurrentLine(PrintStream out) {
