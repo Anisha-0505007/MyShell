@@ -6,8 +6,6 @@ import java.util.List;
 import java.io.IOException;
 
 public class Main {
-    private static int consecutiveTabs = 0;
-    private static String lastTabPrefix = "";
     private static boolean rawModeEnabled = false;
     private static final java.util.List<BackgroundJob> jobs = new java.util.ArrayList<>();
 
@@ -51,10 +49,14 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
         boolean isInteractive = System.console() != null;
+        rawModeEnabled = false;
 
         if (isInteractive) {
+            rawModeEnabled = setRawMode();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                setCookedMode();
+                if (rawModeEnabled) {
+                    setCookedMode();
+                }
             }));
         }
 
@@ -69,7 +71,9 @@ public class Main {
             }
 
             String input;
-            if (isInteractive) {
+            if (isInteractive && rawModeEnabled) {
+                input = readLineRaw(currentDirectory);
+            } else if (isInteractive) {
                 input = readLineNormal();
             } else {
                 if (!scanner.hasNextLine()) {
@@ -287,7 +291,7 @@ public class Main {
         return false;
     }
 
-    private static void setRawMode() {
+    private static boolean setRawMode() {
         rawModeEnabled = false;
         try {
             String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
@@ -298,6 +302,7 @@ public class Main {
         } catch (Exception e) {
             // Ignore
         }
+        return rawModeEnabled;
     }
 
     private static void setCookedMode() {
@@ -316,6 +321,94 @@ public class Main {
             return null;
         }
         return scanner.nextLine();
+    }
+
+    private static String readLineRaw(File currentDirectory) {
+        StringBuilder line = new StringBuilder();
+        try {
+            while (true) {
+                int value = System.in.read();
+                if (value == -1) {
+                    return null;
+                }
+                char ch = (char) value;
+                if (ch == '\r') {
+                    continue;
+                }
+                if (ch == '\n') {
+                    System.out.println();
+                    return line.toString();
+                }
+                if (ch == '\t') {
+                    handleTabCompletion(line, currentDirectory);
+                    continue;
+                }
+                if (ch == 4) { // Ctrl-D
+                    return null;
+                }
+                if (ch == 3) { // Ctrl-C
+                    System.out.println();
+                    return "";
+                }
+                if (ch == 127 || ch == 8) {
+                    if (line.length() > 0) {
+                        line.setLength(line.length() - 1);
+                        System.out.print("\b \b");
+                        System.out.flush();
+                    }
+                    continue;
+                }
+                if (Character.isISOControl(ch)) {
+                    continue;
+                }
+                line.append(ch);
+                System.out.print(ch);
+                System.out.flush();
+            }
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    private static void handleTabCompletion(StringBuilder buffer, File currentDirectory) {
+        String line = buffer.toString();
+        String prefix = getFilenameCompletionPrefix(line);
+        java.util.Set<String> matches = getFilenameMatches(currentDirectory, prefix);
+        if (matches.isEmpty()) {
+            beep();
+            return;
+        }
+        if (matches.size() == 1) {
+            String match = matches.iterator().next();
+            String completion = match.substring(prefix.length());
+            buffer.append(completion);
+            System.out.print(completion);
+            if (!completion.endsWith("/")) {
+                buffer.append(' ');
+                System.out.print(' ');
+            }
+            System.out.flush();
+            return;
+        }
+        String commonPrefix = getLongestCommonPrefix(matches);
+        if (commonPrefix.length() > prefix.length()) {
+            String completion = commonPrefix.substring(prefix.length());
+            buffer.append(completion);
+            System.out.print(completion);
+            System.out.flush();
+            return;
+        }
+        System.out.println();
+        for (String match : matches) {
+            System.out.println(match);
+        }
+        System.out.print("\r$ " + line);
+        System.out.flush();
+    }
+
+    private static void beep() {
+        System.out.print("\007");
+        System.out.flush();
     }
 
     private static String getLongestCommonPrefix(java.util.Collection<String> strs) {
