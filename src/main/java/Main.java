@@ -9,8 +9,23 @@ public class Main {
     private static int consecutiveTabs = 0;
     private static String lastTabPrefix = "";
     private static boolean rawModeEnabled = false;
-    private static int nextJobId = 1;
     private static final java.util.List<BackgroundJob> jobs = new java.util.ArrayList<>();
+
+    private static int getNextJobId() {
+        java.util.Set<Integer> usedIds = new java.util.TreeSet<>();
+        for (BackgroundJob job : jobs) {
+            usedIds.add(job.id);
+        }
+        int nextId = 1;
+        for (int used : usedIds) {
+            if (used == nextId) {
+                nextId++;
+            } else if (used > nextId) {
+                break;
+            }
+        }
+        return nextId;
+    }
 
     private static class BackgroundJob {
         final int id;
@@ -220,7 +235,7 @@ public class Main {
                         }
                         Process process = builder.start();
                         if (background) {
-                            int jobId = nextJobId++;
+                            int jobId = getNextJobId();
                             jobs.add(new BackgroundJob(jobId, process, String.join(" ", parts)));
                             outputStream.println("[" + jobId + "] " + process.pid());
                         } else {
@@ -488,6 +503,7 @@ public class Main {
 
     private static void reapCompletedJobs(PrintStream out) {
         java.util.List<BackgroundJob> currentJobs = new java.util.ArrayList<>(jobs);
+        currentJobs.sort((a, b) -> Integer.compare(a.id, b.id));
         for (int index = 0; index < currentJobs.size(); index++) {
             BackgroundJob job = currentJobs.get(index);
             if (!isJobAlive(job)) {
@@ -507,6 +523,7 @@ public class Main {
 
     private static void printJobs(PrintStream out) {
         java.util.List<BackgroundJob> currentJobs = new java.util.ArrayList<>(jobs);
+        currentJobs.sort((a, b) -> Integer.compare(a.id, b.id));
         for (int index = 0; index < currentJobs.size(); index++) {
             BackgroundJob job = currentJobs.get(index);
             String status = isJobAlive(job) ? "Running" : "Done";
