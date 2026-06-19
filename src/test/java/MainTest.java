@@ -55,4 +55,20 @@ public class MainTest {
         assertEquals(1, matches.size());
         assertTrue(matches.contains("path/to/file.txt"));
     }
+
+    @Test
+    public void testGetFilenameMatches_directoryCompletion() throws Exception {
+        File tempDir = new File(System.getProperty("java.io.tmpdir"), "codecrafters-shell-test-dir");
+        File nestedDir = new File(tempDir, "pig/dog");
+        nestedDir.mkdirs();
+        tempDir.deleteOnExit();
+
+        Set<String> matchesFirst = Main.getFilenameMatches(tempDir, "p");
+        assertTrue(matchesFirst.contains("pig/"));
+        assertEquals(1, matchesFirst.size());
+
+        Set<String> matchesSecond = Main.getFilenameMatches(tempDir, "pig/d");
+        assertTrue(matchesSecond.contains("pig/dog/"));
+        assertEquals(1, matchesSecond.size());
+    }
 }

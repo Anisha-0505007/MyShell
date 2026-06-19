@@ -324,16 +324,11 @@ public class Main {
                 if (!matches.isEmpty()) {
                     if (matches.size() == 1) {
                         String match = matches.iterator().next();
-                        if (match.equals(prefix)) {
-                            sb.replace(tokenStart, sb.length(), match + " ");
-                            System.out.print(" ");
-                            System.out.flush();
-                        } else {
-                            String replacement = match + " ";
-                            sb.replace(tokenStart, sb.length(), replacement);
-                            System.out.print(replacement.substring(prefix.length()));
-                            System.out.flush();
-                        }
+                        boolean isDirectory = match.endsWith("/");
+                        String replacement = match + (isDirectory ? "" : " ");
+                        sb.replace(tokenStart, sb.length(), replacement);
+                        System.out.print(replacement.substring(prefix.length()));
+                        System.out.flush();
                         consecutiveTabs = 0;
                         lastTabPrefix = "";
                     } else {
@@ -438,7 +433,11 @@ public class Main {
         for (File file : files) {
             String name = file.getName();
             if (name.startsWith(pathPrefix)) {
-                matches.add(directoryPath + name);
+                if (file.isDirectory()) {
+                    matches.add(directoryPath + name + "/");
+                } else {
+                    matches.add(directoryPath + name);
+                }
             }
         }
         return matches;
