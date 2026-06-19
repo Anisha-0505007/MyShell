@@ -284,7 +284,7 @@ public class Main {
                     rawPrintln(outputStream, "complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("jobs")) {
                     printJobs(outputStream, isInteractive);
-                } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
+                } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs") || parts[1].equals("declare"))) {
                     rawPrintln(outputStream, parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
                     String cmd = parts[1];
@@ -379,7 +379,7 @@ public class Main {
         String prefix = getFilenameCompletionPrefix(fullInput);
 
         java.util.Set<String> candidates = new java.util.TreeSet<>();
-        String[] builtins = {"exit", "echo", "pwd", "cd", "type", "complete", "jobs"};
+        String[] builtins = {"exit", "echo", "pwd", "cd", "type", "complete", "jobs", "declare"};
         for (String builtin : builtins) {
             if (builtin.startsWith(prefix)) {
                 candidates.add(builtin);
@@ -772,7 +772,7 @@ public class Main {
     private static boolean isBuiltinCommand(String cmd) {
         return cmd.equals("exit") || cmd.equals("echo") || cmd.equals("pwd") ||
                cmd.equals("cd") || cmd.equals("type") || cmd.equals("complete") ||
-               cmd.equals("jobs");
+               cmd.equals("jobs") || cmd.equals("declare");
     }
 
     private static byte[] executeBuiltinCapture(String[] parts, File currentDirectory) {
