@@ -142,7 +142,7 @@ public class Main {
                             errorStream.println("cd: " + target + ": No such file or directory");
                         }
                     }
-                } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type"))) {
+                } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
                     String cmd = parts[1];
@@ -208,11 +208,25 @@ public class Main {
 
         for (String dir : path.split(File.pathSeparator, -1)) {
             File file = dir.isEmpty() ? new File(cmd) : new File(dir, cmd);
-            if (file.exists() && file.isFile() && file.canExecute()) {
+            if (isExecutable(file)) {
                 return file;
             }
         }
         return null;
+    }
+
+    private static boolean isExecutable(File file) {
+        if (file == null || !file.exists() || !file.isFile()) {
+            return false;
+        }
+        if (file.canExecute()) {
+            return true;
+        }
+        if (File.separatorChar == '\\') {
+            String name = file.getName().toLowerCase();
+            return name.endsWith(".exe") || name.endsWith(".bat") || name.endsWith(".cmd") || name.endsWith(".com");
+        }
+        return false;
     }
 
     private static void setRawMode() {
@@ -285,7 +299,7 @@ public class Main {
                 String prefix = current.substring(tokenStart);
                 java.util.Set<String> matches = new java.util.TreeSet<>();
                 if (tokenStart == 0) {
-                    String[] builtins = {"echo", "exit", "pwd", "cd", "type"};
+                    String[] builtins = {"echo", "exit", "pwd", "cd", "type", "complete"};
                     for (String b : builtins) {
                         if (b.startsWith(prefix)) {
                             matches.add(b);
@@ -294,17 +308,14 @@ public class Main {
                     String pathEnv = System.getenv("PATH");
                     if (pathEnv != null) {
                         for (String dir : pathEnv.split(File.pathSeparator, -1)) {
-                            if (dir.isEmpty()) {
-                                continue;
-                            }
-                            File folder = new File(dir);
+                            File folder = dir.isEmpty() ? currentDirectory : new File(dir);
                             try {
                                 if (folder.exists() && folder.isDirectory()) {
                                     File[] files = folder.listFiles();
                                     if (files != null) {
                                         for (File f : files) {
                                             try {
-                                                if (f.isFile() && f.canExecute()) {
+                                                if (isExecutable(f)) {
                                                     String name = f.getName();
                                                     if (name.startsWith(prefix)) {
                                                         matches.add(name);
