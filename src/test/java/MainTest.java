@@ -74,6 +74,20 @@ public class MainTest {
         assertTrue(matches.isEmpty());
     }
 
+    @Test
+    public void testGetFilenameMatches_multipleMatches() throws Exception {
+        File tempDir = createTempDir();
+        File fileA = new File(tempDir, "bar.txt");
+        File dirB = new File(tempDir, "foo");
+        dirB.mkdirs();
+        fileA.createNewFile();
+
+        Set<String> matches = Main.getFilenameMatches(tempDir, "");
+        assertTrue(matches.contains("bar.txt"));
+        assertTrue(matches.contains("foo/"));
+        assertEquals(2, matches.size());
+    }
+
     private File createTempDir() throws IOException {
         File tempDir = File.createTempFile("codecrafters-shell-test-dir", "");
         tempDir.delete();

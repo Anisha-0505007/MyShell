@@ -342,29 +342,19 @@ public class Main {
                         consecutiveTabs = 0;
                         lastTabPrefix = "";
                     } else {
-                        String lcp = getLongestCommonPrefix(matches);
-                        if (lcp.length() > prefix.length()) {
-                            String replacement = lcp;
-                            sb.replace(tokenStart, sb.length(), replacement);
-                            System.out.print(replacement.substring(prefix.length()));
+                        if (prefix.equals(lastTabPrefix)) {
+                            consecutiveTabs++;
+                        } else {
+                            consecutiveTabs = 1;
+                            lastTabPrefix = prefix;
+                        }
+                        if (consecutiveTabs == 1) {
+                            System.out.print("\u0007");
+                            System.out.flush();
+                        } else if (consecutiveTabs >= 2) {
+                            System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
                             System.out.flush();
                             consecutiveTabs = 0;
-                            lastTabPrefix = "";
-                        } else {
-                            if (prefix.equals(lastTabPrefix)) {
-                                consecutiveTabs++;
-                            } else {
-                                consecutiveTabs = 1;
-                                lastTabPrefix = prefix;
-                            }
-                            if (consecutiveTabs == 1) {
-                                System.out.print("\u0007");
-                                System.out.flush();
-                            } else if (consecutiveTabs >= 2) {
-                                System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
-                                System.out.flush();
-                                consecutiveTabs = 0;
-                            }
                         }
                     }
                 } else {
