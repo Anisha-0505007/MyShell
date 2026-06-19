@@ -66,6 +66,7 @@ public class Main {
         while (true) {
             if (isInteractive) {
                 reapCompletedJobs(System.out);
+                clearCurrentLine(System.out);
                 System.out.print("$ ");
                 System.out.flush();
             }
@@ -240,8 +241,7 @@ public class Main {
                             int jobId = getNextJobId();
                             jobs.add(new BackgroundJob(jobId, process, String.join(" ", parts)));
                             if (isInteractive) {
-                                outputStream.print("\r");
-                                outputStream.flush();
+                                clearCurrentLine(outputStream);
                             }
                             outputStream.println("[" + jobId + "] " + process.pid());
                         } else {
@@ -405,6 +405,12 @@ public class Main {
         }
         System.out.print("\r$ " + line);
         System.out.flush();
+    }
+
+    private static void clearCurrentLine(PrintStream out) {
+        out.print("\r");
+        out.print("\033[2K");
+        out.flush();
     }
 
     private static void beep() {
