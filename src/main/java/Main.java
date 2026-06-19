@@ -332,12 +332,14 @@ public class Main {
                         String replacement = match + (isDirectory ? "" : " ");
                         sb.delete(tokenStart, sb.length());
                         sb.append(replacement);
-                        String oldLine = "$ " + current;
-                        String newLine = "$ " + sb.toString();
-                        System.out.print("\r" + newLine);
-                        if (newLine.length() < oldLine.length()) {
-                            System.out.print(" ".repeat(oldLine.length() - newLine.length()));
-                            System.out.print("\r" + newLine);
+                        int toErase = current.length() - tokenStart;
+                        if (toErase > 0) {
+                            System.out.print("\b".repeat(toErase));
+                        }
+                        System.out.print(replacement);
+                        if (replacement.length() < toErase) {
+                            System.out.print(" ".repeat(toErase - replacement.length()));
+                            System.out.print("\b".repeat(toErase - replacement.length()));
                         }
                         System.out.flush();
                         consecutiveTabs = 0;
