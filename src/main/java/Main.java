@@ -388,10 +388,9 @@ public class Main {
     private static void handleTabCompletion(
             StringBuilder buffer,
             File currentDirectory) {
-        String currentInput = buffer.toString();
+        String fullInput = buffer.toString();
         String prefix =
-                getFilenameCompletionPrefix(
-                        currentInput);
+                getFilenameCompletionPrefix(fullInput);
         java.util.Set<String> matches =
                 getFilenameMatches(
                         currentDirectory,
@@ -400,43 +399,41 @@ public class Main {
             beep();
             return;
         }
-        String target;
-        // one match → full completion
+        String replacement;
         if (matches.size() == 1) {
-            target =
-                    matches.iterator().next();
+            replacement = matches.iterator().next();
         } else {
-            // multiple → common prefix
-            target =
-                    getLongestCommonPrefix(
-                            matches);
+            replacement =
+                    getLongestCommonPrefix(matches);
         }
-        // Expand if possible
-        if (target.length() > prefix.length()) {
-            int replaceStart =
-                    currentInput.length()
+        // COMPLETE IMMEDIATELY IF POSSIBLE
+        if (replacement.length() > prefix.length()) {
+            int start =
+                    fullInput.length()
                     - prefix.length();
-            String updated =
-                    currentInput.substring(
-                            0,
-                            replaceStart)
-                    + target;
+            buffer.replace(
+                    start,
+                    buffer.length(),
+                    replacement);
             if (matches.size() == 1
-                    && !target.endsWith("/")) {
-                updated += " ";
+                    && !replacement.endsWith("/")) {
+                buffer.append(' ');
             }
-            buffer.setLength(0);
-            buffer.append(updated);
-            clearCurrentLine(System.out);
-            System.out.print("$ ");
-            System.out.print(updated);
+            // PRINT ONLY THE NEW PART
+            String updated =
+                    buffer.toString();
+            String delta =
+                    updated.substring(
+                            fullInput.length());
+            System.out.print(delta);
             System.out.flush();
-            resetTabCompletion();
+            lastTabPrefix = "";
+            lastTabTime = 0;
             return;
         }
         long now =
                 System.currentTimeMillis();
-        // first tab → bell
+        // FIRST TAB → BELL
         if (!prefix.equals(lastTabPrefix)
                 || now - lastTabTime > 1000) {
             beep();
@@ -444,7 +441,7 @@ public class Main {
             lastTabTime = now;
             return;
         }
-        // second tab → show options
+        // SECOND TAB → OPTIONS
         System.out.println();
         boolean first = true;
         for (String match : matches) {
@@ -456,9 +453,10 @@ public class Main {
         }
         System.out.println();
         System.out.print("$ ");
-        System.out.print(buffer.toString());
+        System.out.print(buffer);
         System.out.flush();
-        resetTabCompletion();
+        lastTabPrefix = "";
+        lastTabTime = 0;
     }
 
     private static void resetTabCompletion() {
