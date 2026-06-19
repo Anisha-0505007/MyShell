@@ -298,7 +298,7 @@ public class Main {
     private static boolean setRawMode() {
         rawModeEnabled = false;
         try {
-            String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
+            String[] cmd = {"/bin/sh", "-c", "stty raw -echo opost onlcr </dev/tty"};
             Process p = Runtime.getRuntime().exec(cmd);
             if (p.waitFor() == 0) {
                 rawModeEnabled = true;
@@ -337,8 +337,7 @@ public class Main {
                 }
                 char ch = (char) value;
                 if (ch == '\r' || ch == '\n') {
-                    System.out.print("\r\n");
-                    System.out.flush();
+                    System.out.println();
                     return line.toString();
                 }
                 if (ch == '\t') {
@@ -349,8 +348,7 @@ public class Main {
                     return null;
                 }
                 if (ch == 3) { // Ctrl-C
-                    System.out.print("\r\n");
-                    System.out.flush();
+                    System.out.println();
                     return "";
                 }
                 if (ch == 127 || ch == 8) {
@@ -401,10 +399,9 @@ public class Main {
             System.out.flush();
             return;
         }
-        System.out.print("\r\n");
-        System.out.flush();
+        System.out.println();
         for (String match : matches) {
-            System.out.print(match + "\r\n");
+            System.out.println(match);
         }
         System.out.flush();
         clearCurrentLine(System.out);
@@ -420,12 +417,7 @@ public class Main {
 
     /** Prints a line using \r\n when in raw mode so the cursor resets to column 0. */
     private static void rawPrintln(PrintStream out, String text) {
-        if (rawModeEnabled) {
-            out.print(text + "\r\n");
-            out.flush();
-        } else {
-            out.println(text);
-        }
+        out.println(text);
     }
 
     private static void beep() {
