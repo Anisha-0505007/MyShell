@@ -70,9 +70,7 @@ public class Main {
 
             String input;
             if (isInteractive) {
-                setRawMode();
-                input = readLineRaw(currentDirectory);
-                setCookedMode();
+                input = readLineNormal();
             } else {
                 if (!scanner.hasNextLine()) {
                     input = null;
@@ -292,7 +290,7 @@ public class Main {
     private static void setRawMode() {
         rawModeEnabled = false;
         try {
-            String[] cmd = {"/bin/sh", "-c", "stty raw echo </dev/tty"};
+            String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
             Process p = Runtime.getRuntime().exec(cmd);
             if (p.waitFor() == 0) {
                 rawModeEnabled = true;
@@ -312,162 +310,12 @@ public class Main {
         }
     }
 
-    private static String readLineRaw(File currentDirectory) throws Exception {
-        StringBuilder sb = new StringBuilder();
-        while (true) {
-            int c = System.in.read();
-            if (c != 9) {
-                consecutiveTabs = 0;
-                lastTabPrefix = "";
-            }
-            if (c == -1) {
-                if (sb.length() == 0) {
-                    return null;
-                }
-                break;
-            }
-            if (c == 4) { // Ctrl+D
-                if (sb.length() == 0) {
-                    return null;
-                }
-                continue;
-            }
-            if (c == 3) { // Ctrl+C
-                System.out.print("^C\r\n");
-                System.out.flush();
-                return "";
-            }
-            if (c == 13 || c == 10) { // Enter key
-                System.out.print("\r\n");
-                System.out.flush();
-                break;
-            }
-            if (c == 127 || c == 8) { // Backspace or Delete
-                if (sb.length() > 0) {
-                    sb.deleteCharAt(sb.length() - 1);
-                    System.out.print("\b \b");
-                    System.out.flush();
-                }
-                continue;
-            }
-            if (c == 9) { // Tab key
-                String current = sb.toString();
-                if (current.isEmpty()) {
-                    System.out.print("\u0007");
-                    System.out.flush();
-                    continue;
-                }
-
-                int tokenStart = Math.max(current.lastIndexOf(' ') + 1, 0);
-                String prefix = current.substring(tokenStart);
-                java.util.Set<String> matches = new java.util.TreeSet<>();
-                if (tokenStart == 0) {
-                    String[] builtins = {"echo", "exit", "pwd", "cd", "type", "complete", "jobs"};
-                    for (String b : builtins) {
-                        if (b.startsWith(prefix)) {
-                            matches.add(b);
-                        }
-                    }
-                    String pathEnv = System.getenv("PATH");
-                    if (pathEnv != null) {
-                        for (String dir : pathEnv.split(File.pathSeparator, -1)) {
-                            File folder = dir.isEmpty() ? currentDirectory : new File(dir);
-                            try {
-                                if (folder.exists() && folder.isDirectory()) {
-                                    File[] files = folder.listFiles();
-                                    if (files != null) {
-                                        for (File f : files) {
-                                            try {
-                                                if (isExecutable(f)) {
-                                                    String name = f.getName();
-                                                    if (name.startsWith(prefix)) {
-                                                        matches.add(name);
-                                                    }
-                                                }
-                                            } catch (Exception e) {
-                                                // Ignore individual file errors
-                                            }
-                                        }
-                                    }
-                                }
-                            } catch (Exception e) {
-                                // Ignore directory access errors
-                            }
-                        }
-                    }
-                }
-
-                matches.addAll(getFilenameMatches(currentDirectory, prefix));
-
-                if (!matches.isEmpty()) {
-                    if (matches.size() == 1) {
-                        String match = matches.iterator().next();
-                        boolean isDirectory = match.endsWith("/");
-                        String replacement = match + (isDirectory ? "" : " ");
-                        sb.delete(tokenStart, sb.length());
-                        sb.append(replacement);
-                        String oldLine = "$ " + current;
-                        String newLine = "$ " + sb.toString();
-                        System.out.print("\r" + newLine);
-                        if (oldLine.length() > newLine.length()) {
-                            System.out.print(" ".repeat(oldLine.length() - newLine.length()));
-                            System.out.print("\r" + newLine);
-                        }
-                        System.out.flush();
-                        consecutiveTabs = 0;
-                        lastTabPrefix = "";
-                    } else {
-                        String lcp = getLongestCommonPrefix(matches);
-                        if (lcp.length() > prefix.length()) {
-                            sb.replace(tokenStart, sb.length(), lcp);
-                            System.out.print(lcp.substring(prefix.length()));
-                            System.out.flush();
-                            consecutiveTabs = 0;
-                            lastTabPrefix = "";
-                        } else {
-                            if (prefix.equals(lastTabPrefix)) {
-                                consecutiveTabs++;
-                            } else {
-                                consecutiveTabs = 1;
-                                lastTabPrefix = prefix;
-                            }
-                            if (consecutiveTabs == 1) {
-                                System.out.print("\u0007");
-                                System.out.flush();
-                            } else if (consecutiveTabs >= 2) {
-                                System.out.print("\r\n" + String.join("  ", matches) + "\r\n$ " + current);
-                                System.out.flush();
-                                consecutiveTabs = 0;
-                            }
-                        }
-                    }
-                } else {
-                    System.out.print("\u0007");
-                    System.out.flush();
-                }
-                continue;
-            }
-            if (c == 27) { // Escape code
-                if (System.in.available() > 0) {
-                    int next1 = System.in.read();
-                    if (next1 == '[') {
-                        if (System.in.available() > 0) {
-                            int next2 = System.in.read();
-                        }
-                    }
-                }
-                continue;
-            }
-            if (c >= 32 && c <= 126) {
-                char ch = (char) c;
-                sb.append(ch);
-                if (rawModeEnabled) {
-                    System.out.print(ch);
-                    System.out.flush();
-                }
-            }
+    private static String readLineNormal() {
+        java.util.Scanner scanner = new java.util.Scanner(System.in);
+        if (!scanner.hasNextLine()) {
+            return null;
         }
-        return sb.toString();
+        return scanner.nextLine();
     }
 
     private static String getLongestCommonPrefix(java.util.Collection<String> strs) {
