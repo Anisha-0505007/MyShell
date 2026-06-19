@@ -65,7 +65,7 @@ public class Main {
 
         while (true) {
             if (isInteractive) {
-                reapCompletedJobs(System.out);
+                reapCompletedJobs(System.out, true);
                 clearCurrentLine(System.out);
                 System.out.print("$ ");
                 System.out.flush();
@@ -198,7 +198,7 @@ public class Main {
                 } else if (command.equals("complete") && parts.length > 2 && parts[1].equals("-p")) {
                     outputStream.println("complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("jobs")) {
-                    printJobs(outputStream);
+                    printJobs(outputStream, isInteractive);
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
@@ -403,7 +403,8 @@ public class Main {
         for (String match : matches) {
             System.out.println(match);
         }
-        System.out.print("\r$ " + line);
+        clearCurrentLine(System.out);
+        System.out.print("$ " + line);
         System.out.flush();
     }
 
@@ -449,12 +450,17 @@ public class Main {
         }
     }
 
-    private static void reapCompletedJobs(PrintStream out) {
+    private static void reapCompletedJobs(PrintStream out, boolean isInteractive) {
         java.util.List<BackgroundJob> currentJobs = new java.util.ArrayList<>(jobs);
         currentJobs.sort((a, b) -> Integer.compare(a.id, b.id));
+        boolean printedAny = false;
         for (int index = 0; index < currentJobs.size(); index++) {
             BackgroundJob job = currentJobs.get(index);
             if (!isJobAlive(job)) {
+                if (!printedAny && isInteractive) {
+                    clearCurrentLine(out);
+                    printedAny = true;
+                }
                 String marker;
                 if (index == currentJobs.size() - 1) {
                     marker = "+";
@@ -469,9 +475,12 @@ public class Main {
         jobs.removeIf(job -> !isJobAlive(job));
     }
 
-    private static void printJobs(PrintStream out) {
+    private static void printJobs(PrintStream out, boolean isInteractive) {
         java.util.List<BackgroundJob> currentJobs = new java.util.ArrayList<>(jobs);
         currentJobs.sort((a, b) -> Integer.compare(a.id, b.id));
+        if (isInteractive) {
+            clearCurrentLine(out);
+        }
         for (int index = 0; index < currentJobs.size(); index++) {
             BackgroundJob job = currentJobs.get(index);
             String status = isJobAlive(job) ? "Running" : "Done";
