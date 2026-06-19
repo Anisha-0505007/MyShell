@@ -22,8 +22,10 @@ public class Main {
         java.util.Scanner scanner = isInteractive ? null : new java.util.Scanner(System.in);
 
         while (true) {
-            System.out.print("$ ");
-            System.out.flush();
+            if (isInteractive) {
+                System.out.print("$ ");
+                System.out.flush();
+            }
 
             String input;
             if (isInteractive) {
@@ -144,7 +146,9 @@ public class Main {
                     }
                 } else if (command.equals("complete") && parts.length > 2 && parts[1].equals("-p")) {
                     outputStream.println("complete: " + parts[2] + ": no completion specification");
-                } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete"))) {
+                } else if (command.equals("jobs")) {
+                    // Empty implementation for jobs builtin when no background jobs exist.
+                } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
                     String cmd = parts[1];
@@ -301,7 +305,7 @@ public class Main {
                 String prefix = current.substring(tokenStart);
                 java.util.Set<String> matches = new java.util.TreeSet<>();
                 if (tokenStart == 0) {
-                    String[] builtins = {"echo", "exit", "pwd", "cd", "type", "complete"};
+                    String[] builtins = {"echo", "exit", "pwd", "cd", "type", "complete", "jobs"};
                     for (String b : builtins) {
                         if (b.startsWith(prefix)) {
                             matches.add(b);
