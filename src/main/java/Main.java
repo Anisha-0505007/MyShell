@@ -284,6 +284,8 @@ public class Main {
                     rawPrintln(outputStream, "complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("jobs")) {
                     printJobs(outputStream, isInteractive);
+                } else if (command.equals("declare") && parts.length > 2 && parts[1].equals("-p")) {
+                    rawPrintln(errorStream, "declare: " + parts[2] + ": not found");
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs") || parts[1].equals("declare"))) {
                     rawPrintln(outputStream, parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
