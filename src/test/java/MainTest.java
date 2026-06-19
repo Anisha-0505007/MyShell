@@ -39,4 +39,20 @@ public class MainTest {
         assertFalse(matches.contains("other.txt"));
         assertEquals(2, matches.size());
     }
+
+    @Test
+    public void testGetFilenameMatches_nestedPath() throws Exception {
+        File tempDir = new File(System.getProperty("java.io.tmpdir"), "codecrafters-shell-test-dir");
+        File nestedDir = new File(tempDir, "path/to");
+        nestedDir.mkdirs();
+        tempDir.deleteOnExit();
+
+        File nestedFile = new File(nestedDir, "file.txt");
+        nestedFile.createNewFile();
+        nestedFile.deleteOnExit();
+
+        Set<String> matches = Main.getFilenameMatches(tempDir, "path/to/f");
+        assertEquals(1, matches.size());
+        assertTrue(matches.contains("path/to/file.txt"));
+    }
 }

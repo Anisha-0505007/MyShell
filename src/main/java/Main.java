@@ -415,14 +415,30 @@ public class Main {
 
     static java.util.Set<String> getFilenameMatches(File currentDirectory, String prefix) {
         java.util.Set<String> matches = new java.util.TreeSet<>();
-        File[] files = currentDirectory.listFiles();
+        File searchDirectory = currentDirectory;
+        String pathPrefix = prefix;
+        String directoryPath = "";
+        int lastSlash = prefix.lastIndexOf('/');
+        if (lastSlash != -1) {
+            directoryPath = prefix.substring(0, lastSlash + 1);
+            pathPrefix = prefix.substring(lastSlash + 1);
+            File dirFile = directoryPath.startsWith("/")
+                    ? new File(directoryPath)
+                    : new File(currentDirectory, directoryPath);
+            if (dirFile.exists() && dirFile.isDirectory()) {
+                searchDirectory = dirFile;
+            } else {
+                return matches;
+            }
+        }
+        File[] files = searchDirectory.listFiles();
         if (files == null) {
             return matches;
         }
         for (File file : files) {
             String name = file.getName();
-            if (name.startsWith(prefix)) {
-                matches.add(name);
+            if (name.startsWith(pathPrefix)) {
+                matches.add(directoryPath + name);
             }
         }
         return matches;
