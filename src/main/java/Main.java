@@ -385,34 +385,41 @@ public class Main {
     private static long lastTabTime = 0;
     private static String lastTabPrefix = "";
 
-    private static void handleTabCompletion(StringBuilder buffer, File currentDirectory) {
+    private static void handleTabCompletion(
+            StringBuilder buffer,
+            File currentDirectory) {
+
         String line = buffer.toString();
 
-        String prefix = getFilenameCompletionPrefix(line);
+        String prefix =
+                getFilenameCompletionPrefix(line);
 
         java.util.Set<String> matches =
-                getFilenameMatches(currentDirectory, prefix);
+                getFilenameMatches(
+                        currentDirectory,
+                        prefix);
 
         if (matches.isEmpty()) {
             beep();
             return;
         }
 
-        // SINGLE MATCH → autocomplete immediately
+        // ONE MATCH → autocomplete fully
         if (matches.size() == 1) {
 
-            String match = matches.iterator().next();
+            String match =
+                    matches.iterator().next();
 
-            if (match.length() > prefix.length()) {
+            if (match.startsWith(prefix)) {
 
                 String completion =
-                        match.substring(prefix.length());
+                        match.substring(
+                                prefix.length());
 
                 buffer.append(completion);
 
                 System.out.print(completion);
 
-                // add trailing space only for files
                 if (!match.endsWith("/")) {
                     buffer.append(" ");
                     System.out.print(" ");
@@ -421,28 +428,49 @@ public class Main {
                 System.out.flush();
             }
 
-            lastTabPrefix = "";
-            lastTabTime = 0;
-
+            resetTabState();
             return;
         }
 
-        long now = System.currentTimeMillis();
+        // MULTIPLE MATCHES → expand common prefix
+        String common =
+                getLongestCommonPrefix(matches);
 
-        // MULTIPLE MATCHES:
-        // first TAB → bell only
+        if (common.length() > prefix.length()) {
+
+            String completion =
+                    common.substring(
+                            prefix.length());
+
+            buffer.append(completion);
+
+            System.out.print(completion);
+
+            System.out.flush();
+
+            resetTabState();
+            return;
+        }
+
+        long now =
+                System.currentTimeMillis();
+
+        // First TAB → bell
         if (!prefix.equals(lastTabPrefix)
                 || now - lastTabTime > 1000) {
 
             beep();
 
-            lastTabPrefix = prefix;
-            lastTabTime = now;
+            lastTabPrefix =
+                    prefix;
+
+            lastTabTime =
+                    now;
 
             return;
         }
 
-        // second TAB → print options
+        // Second TAB → print candidates
         System.out.println();
 
         boolean first = true;
@@ -465,6 +493,10 @@ public class Main {
 
         System.out.flush();
 
+        resetTabState();
+    }
+
+    private static void resetTabState() {
         lastTabPrefix = "";
         lastTabTime = 0;
     }
