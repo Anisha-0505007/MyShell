@@ -388,9 +388,10 @@ public class Main {
     private static void handleTabCompletion(
             StringBuilder buffer,
             File currentDirectory) {
-        String original = buffer.toString();
+        String currentInput = buffer.toString();
         String prefix =
-                getFilenameCompletionPrefix(original);
+                getFilenameCompletionPrefix(
+                        currentInput);
         java.util.Set<String> matches =
                 getFilenameMatches(
                         currentDirectory,
@@ -399,35 +400,43 @@ public class Main {
             beep();
             return;
         }
-        // Compute expansion target
-        String expansion;
+        String target;
+        // one match → full completion
         if (matches.size() == 1) {
-            expansion =
+            target =
                     matches.iterator().next();
         } else {
-            expansion =
-                    getLongestCommonPrefix(matches);
+            // multiple → common prefix
+            target =
+                    getLongestCommonPrefix(
+                            matches);
         }
-        // Expand whenever possible
-        if (expansion.length() > prefix.length()) {
-            String completion =
-                    expansion.substring(
-                            prefix.length());
-            buffer.append(completion);
-            System.out.print(completion);
-            if (matches.size() == 1 &&
-                    !expansion.endsWith("/")) {
-                buffer.append(' ');
-                System.out.print(" ");
+        // Expand if possible
+        if (target.length() > prefix.length()) {
+            int replaceStart =
+                    currentInput.length()
+                    - prefix.length();
+            String updated =
+                    currentInput.substring(
+                            0,
+                            replaceStart)
+                    + target;
+            if (matches.size() == 1
+                    && !target.endsWith("/")) {
+                updated += " ";
             }
+            buffer.setLength(0);
+            buffer.append(updated);
+            clearCurrentLine(System.out);
+            System.out.print("$ ");
+            System.out.print(updated);
             System.out.flush();
-            lastTabPrefix = "";
-            lastTabTime = 0;
+            resetTabCompletion();
             return;
         }
         long now =
                 System.currentTimeMillis();
-        // first TAB
+        // first tab → bell
         if (!prefix.equals(lastTabPrefix)
                 || now - lastTabTime > 1000) {
             beep();
@@ -435,7 +444,7 @@ public class Main {
             lastTabTime = now;
             return;
         }
-        // second TAB
+        // second tab → show options
         System.out.println();
         boolean first = true;
         for (String match : matches) {
@@ -449,24 +458,24 @@ public class Main {
         System.out.print("$ ");
         System.out.print(buffer.toString());
         System.out.flush();
-        lastTabPrefix = "";
-        lastTabTime = 0;
+        resetTabCompletion();
     }
 
-    private static void resetTabState() {
+    private static void resetTabCompletion() {
         lastTabPrefix = "";
         lastTabTime = 0;
     }
 
     private static void clearCurrentLine(PrintStream out) {
-        out.print("\r");
-        out.print("\033[2K");
+        out.print("\r\033[2K");
         out.flush();
     }
 
     /** Prints a line using \r\n when in raw mode so the cursor resets to column 0. */
     private static void rawPrintln(PrintStream out, String text) {
-        out.println(text);
+        out.print(text);
+        out.print("\r\n");
+        out.flush();
     }
 
     private static void beep() {
