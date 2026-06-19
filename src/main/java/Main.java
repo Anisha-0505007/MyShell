@@ -239,6 +239,10 @@ public class Main {
                         if (background) {
                             int jobId = getNextJobId();
                             jobs.add(new BackgroundJob(jobId, process, String.join(" ", parts)));
+                            if (isInteractive) {
+                                outputStream.print("\r");
+                                outputStream.flush();
+                            }
                             outputStream.println("[" + jobId + "] " + process.pid());
                         } else {
                             process.waitFor();
@@ -332,10 +336,7 @@ public class Main {
                     return null;
                 }
                 char ch = (char) value;
-                if (ch == '\r') {
-                    continue;
-                }
-                if (ch == '\n') {
+                if (ch == '\r' || ch == '\n') {
                     System.out.println();
                     return line.toString();
                 }
