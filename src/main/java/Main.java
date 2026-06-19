@@ -292,7 +292,7 @@ public class Main {
     private static void setRawMode() {
         rawModeEnabled = false;
         try {
-            String[] cmd = {"/bin/sh", "-c", "stty raw -echo </dev/tty"};
+            String[] cmd = {"/bin/sh", "-c", "stty raw echo </dev/tty"};
             Process p = Runtime.getRuntime().exec(cmd);
             if (p.waitFor() == 0) {
                 rawModeEnabled = true;
