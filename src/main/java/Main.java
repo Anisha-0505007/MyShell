@@ -8,6 +8,7 @@ import java.io.IOException;
 public class Main {
     private static boolean rawModeEnabled = false;
     private static final java.util.List<BackgroundJob> jobs = new java.util.ArrayList<>();
+    private static final java.util.Map<String, String> shellVariables = new java.util.LinkedHashMap<>();
 
     private static int getNextJobId() {
         jobs.removeIf(job -> !isJobAlive(job)); // remove finished jobs first
@@ -285,7 +286,20 @@ public class Main {
                 } else if (command.equals("jobs")) {
                     printJobs(outputStream, isInteractive);
                 } else if (command.equals("declare") && parts.length > 2 && parts[1].equals("-p")) {
-                    rawPrintln(errorStream, "declare: " + parts[2] + ": not found");
+                    String varName = parts[2];
+                    if (shellVariables.containsKey(varName)) {
+                        rawPrintln(outputStream, "declare -- " + varName + "=\"" + shellVariables.get(varName) + "\"");
+                    } else {
+                        rawPrintln(errorStream, "declare: " + varName + ": not found");
+                    }
+                } else if (command.equals("declare") && parts.length > 1) {
+                    String arg = parts[1];
+                    int eq = arg.indexOf('=');
+                    if (eq != -1) {
+                        String varName = arg.substring(0, eq);
+                        String varValue = arg.substring(eq + 1);
+                        shellVariables.put(varName, varValue);
+                    }
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs") || parts[1].equals("declare"))) {
                     rawPrintln(outputStream, parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
