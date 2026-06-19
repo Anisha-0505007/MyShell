@@ -105,6 +105,8 @@ public class Main {
                     builders.add(pb);
                 }
                 if (!builders.isEmpty()) {
+                    builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                    builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     List<Process> processes = ProcessBuilder.startPipeline(builders);
                     for (Process p : processes) {
                         p.waitFor();
