@@ -332,14 +332,12 @@ public class Main {
                         String replacement = match + (isDirectory ? "" : " ");
                         sb.delete(tokenStart, sb.length());
                         sb.append(replacement);
-                        int toErase = current.length() - tokenStart;
-                        if (toErase > 0) {
-                            System.out.print("\b".repeat(toErase));
-                        }
-                        System.out.print(replacement);
-                        if (replacement.length() < toErase) {
-                            System.out.print(" ".repeat(toErase - replacement.length()));
-                            System.out.print("\b".repeat(toErase - replacement.length()));
+                        String oldPrompt = "$ " + current;
+                        String newPrompt = "$ " + sb.toString();
+                        System.out.print("\r" + newPrompt);
+                        if (newPrompt.length() < oldPrompt.length()) {
+                            System.out.print(" ".repeat(oldPrompt.length() - newPrompt.length()));
+                            System.out.print("\r" + newPrompt);
                         }
                         System.out.flush();
                         consecutiveTabs = 0;
