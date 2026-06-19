@@ -184,9 +184,13 @@ public class Main {
                             activeJobs.add(job);
                         }
                     }
-                    BackgroundJob mostRecent = activeJobs.isEmpty() ? null : activeJobs.get(activeJobs.size() - 1);
-                    for (BackgroundJob job : activeJobs) {
-                        outputStream.println(formatJobLine(job.id, job.getStatus(), job.commandLine, job == mostRecent));
+                    int count = activeJobs.size();
+                    for (int index = 0; index < count; index++) {
+                        BackgroundJob job = activeJobs.get(index);
+                        boolean isMostRecent = index == count - 1;
+                        boolean isPrevious = index == count - 2;
+                        String marker = isMostRecent ? "+" : isPrevious ? "-" : " ";
+                        outputStream.println(formatJobLine(job.id, job.getStatus(), job.commandLine, marker));
                     }
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
@@ -473,8 +477,7 @@ public class Main {
         return prefix;
     }
 
-    static String formatJobLine(int id, String status, String commandLine, boolean isMostRecent) {
-        String marker = isMostRecent ? "+" : " ";
+    static String formatJobLine(int id, String status, String commandLine, String marker) {
         String paddedStatus = String.format("%-24s", status);
         return String.format("[%d]%s  %s %s &", id, marker, paddedStatus, commandLine);
     }
