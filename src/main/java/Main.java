@@ -8,6 +8,24 @@ import java.io.IOException;
 public class Main {
     private static int consecutiveTabs = 0;
     private static String lastTabPrefix = "";
+    private static int nextJobId = 1;
+    private static final java.util.List<BackgroundJob> jobs = new java.util.ArrayList<>();
+
+    private static class BackgroundJob {
+        final int id;
+        final Process process;
+        final String commandLine;
+
+        BackgroundJob(int id, Process process, String commandLine) {
+            this.id = id;
+            this.process = process;
+            this.commandLine = commandLine;
+        }
+
+        String getStatus() {
+            return process.isAlive() ? "Running" : "Done";
+        }
+    }
 
     public static void main(String[] args) throws Exception {
         boolean isInteractive = System.console() != null;
@@ -84,6 +102,13 @@ public class Main {
                     i--;
                 }
             }
+
+            boolean background = false;
+            if (!partsList.isEmpty() && "&".equals(partsList.get(partsList.size() - 1))) {
+                background = true;
+                partsList.remove(partsList.size() - 1);
+            }
+
             parts = partsList.toArray(new String[0]);
             if (parts.length == 0) {
                 continue;
@@ -147,7 +172,9 @@ public class Main {
                 } else if (command.equals("complete") && parts.length > 2 && parts[1].equals("-p")) {
                     outputStream.println("complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("jobs")) {
-                    // Empty implementation for jobs builtin when no background jobs exist.
+                    for (BackgroundJob job : jobs) {
+                        outputStream.println("[" + job.id + "] " + job.getStatus() + " " + job.commandLine);
+                    }
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
@@ -186,7 +213,13 @@ public class Main {
                             builder.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
                         Process process = builder.start();
-                        process.waitFor();
+                        if (background) {
+                            int jobId = nextJobId++;
+                            jobs.add(new BackgroundJob(jobId, process, String.join(" ", parts)));
+                            outputStream.println("[" + jobId + "] " + process.pid());
+                        } else {
+                            process.waitFor();
+                        }
                     } else {
                         if (errorRedirect != null) {
                             errorStream.println(input + ": command not found");
