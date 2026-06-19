@@ -292,6 +292,89 @@ public class Main {
         return null;
     }
 
+    private static void handleCommandCompletion(
+            StringBuilder buffer,
+            File currentDirectory) {
+        String fullInput = buffer.toString();
+        String prefix = getFilenameCompletionPrefix(fullInput);
+
+        java.util.Set<String> candidates = new java.util.TreeSet<>();
+        String[] builtins = {"exit", "echo", "pwd", "cd", "type", "complete", "jobs"};
+        for (String builtin : builtins) {
+            if (builtin.startsWith(prefix)) {
+                candidates.add(builtin);
+            }
+        }
+
+        String path = System.getenv("PATH");
+        if (path != null) {
+            for (String dir : path.split(File.pathSeparator, -1)) {
+                File directory = dir.isEmpty() ? currentDirectory : new File(dir);
+                File[] files = directory.listFiles();
+                if (files == null) {
+                    continue;
+                }
+                for (File file : files) {
+                    String name = file.getName();
+                    if (name.startsWith(prefix) && isExecutable(file)) {
+                        candidates.add(name);
+                    }
+                }
+            }
+        }
+
+        if (candidates.isEmpty()) {
+            beep();
+            return;
+        }
+
+        String replacement;
+        if (candidates.size() == 1) {
+            replacement = candidates.iterator().next();
+        } else {
+            replacement = getLongestCommonPrefix(candidates);
+        }
+
+        if (replacement.length() > prefix.length()) {
+            int start = fullInput.length() - prefix.length();
+            buffer.replace(start, buffer.length(), replacement);
+            if (candidates.size() == 1 && !replacement.endsWith("/")) {
+                // do not append extra space for command completion
+            }
+            String updated = buffer.toString();
+            String delta = updated.substring(fullInput.length());
+            System.out.print(delta);
+            System.out.flush();
+            lastTabPrefix = "";
+            lastTabTime = 0;
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        if (!prefix.equals(lastTabPrefix) || now - lastTabTime > 1000) {
+            beep();
+            lastTabPrefix = prefix;
+            lastTabTime = now;
+            return;
+        }
+
+        System.out.println();
+        boolean first = true;
+        for (String candidate : candidates) {
+            if (!first) {
+                System.out.print("  ");
+            }
+            System.out.print(candidate);
+            first = false;
+        }
+        System.out.println();
+        System.out.print("$ ");
+        System.out.print(buffer.toString());
+        System.out.flush();
+        lastTabPrefix = "";
+        lastTabTime = 0;
+    }
+
     private static boolean isExecutable(File file) {
         if (file == null || !file.exists() || !file.isFile()) {
             return false;
@@ -352,7 +435,11 @@ public class Main {
                     return line.toString();
                 }
                 if (ch == '\t') {
-                    handleTabCompletion(line, currentDirectory);
+                    if (line.indexOf(" ") == -1) {
+                        handleCommandCompletion(line, currentDirectory);
+                    } else {
+                        handleTabCompletion(line, currentDirectory);
+                    }
                     continue;
                 }
                 if (ch == 4) { // Ctrl-D
