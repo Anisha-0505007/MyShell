@@ -442,8 +442,6 @@ public class Main {
             if (c >= 32 && c <= 126) {
                 char ch = (char) c;
                 sb.append(ch);
-                System.out.print(ch);
-                System.out.flush();
             }
         }
         return sb.toString();
