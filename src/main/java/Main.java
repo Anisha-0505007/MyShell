@@ -90,6 +90,29 @@ public class Main {
                 reapCompletedJobs(System.out, false);
             }
 
+            // Check for pipe
+            List<String> pipeSegments = splitOnPipe(input);
+            if (pipeSegments.size() > 1) {
+                List<ProcessBuilder> builders = new ArrayList<>();
+                for (String segment : pipeSegments) {
+                    String[] segParts = splitArguments(segment.trim());
+                    if (segParts.length == 0) continue;
+                    List<String> cmdArgs = new ArrayList<>();
+                    for (String p : segParts) cmdArgs.add(p);
+                    ProcessBuilder pb = new ProcessBuilder(cmdArgs);
+                    pb.directory(currentDirectory);
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    builders.add(pb);
+                }
+                if (!builders.isEmpty()) {
+                    List<Process> processes = ProcessBuilder.startPipeline(builders);
+                    for (Process p : processes) {
+                        p.waitFor();
+                    }
+                }
+                continue;
+            }
+
             String[] parts = splitArguments(input);
             if (parts.length == 0) {
                 continue;
@@ -685,6 +708,37 @@ public class Main {
             }
         }
         return matches;
+    }
+
+    private static List<String> splitOnPipe(String input) {
+        List<String> segments = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+            if (ch == '\\' && !inSingleQuote) {
+                current.append(ch);
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+            } else if (ch == '\'' && !inDoubleQuote) {
+                inSingleQuote = !inSingleQuote;
+                current.append(ch);
+            } else if (ch == '"' && !inSingleQuote) {
+                inDoubleQuote = !inDoubleQuote;
+                current.append(ch);
+            } else if (ch == '|' && !inSingleQuote && !inDoubleQuote) {
+                segments.add(current.toString().trim());
+                current.setLength(0);
+            } else {
+                current.append(ch);
+            }
+        }
+        segments.add(current.toString().trim());
+        return segments;
     }
 
     private static String[] splitArguments(String input) {
