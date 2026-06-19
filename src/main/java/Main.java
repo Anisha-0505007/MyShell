@@ -182,7 +182,11 @@ public class Main {
                         Process process = builder.start();
                         process.waitFor();
                     } else {
-                        errorStream.println(input + ": command not found");
+                        if (errorRedirect != null) {
+                            errorStream.println(input + ": command not found");
+                        } else {
+                            outputStream.println(input + ": command not found");
+                        }
                     }
                 }
             } finally {
