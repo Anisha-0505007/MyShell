@@ -14,15 +14,13 @@ public class Main {
         if (jobs.isEmpty()) {
             return 1;
         }
-        java.util.Set<Integer> used = new java.util.TreeSet<>();
+        int maxId = 0;
         for (BackgroundJob job : jobs) {
-            used.add(job.id);
+            if (job.id > maxId) {
+                maxId = job.id;
+            }
         }
-        int id = 1;
-        while (used.contains(id)) {
-            id++;
-        }
-        return id;
+        return maxId + 1;
     }
 
     private static class BackgroundJob {
@@ -339,7 +337,7 @@ public class Main {
             int start = fullInput.length() - prefix.length();
             buffer.replace(start, buffer.length(), replacement);
             if (candidates.size() == 1 && !replacement.endsWith("/")) {
-                // do not append extra space for command completion
+                buffer.append(' ');
             }
             String updated = buffer.toString();
             String delta = updated.substring(fullInput.length());
