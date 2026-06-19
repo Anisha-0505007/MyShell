@@ -1,0 +1,4 @@
+declare existing=existingsvalue
+java.exe -cp . TestArg ${missing1}end ${existing} ${missing2}
+java.exe -cp . TestArg "${missing3}"
+exit

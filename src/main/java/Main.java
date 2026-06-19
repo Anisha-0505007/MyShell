@@ -960,6 +960,7 @@ public class Main {
         StringBuilder current = new StringBuilder();
         boolean inSingleQuote = false;
         boolean inDoubleQuote = false;
+        boolean sawQuotes = false;
 
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
@@ -990,18 +991,21 @@ public class Main {
                 }
             } else if (ch == '\'' && !inDoubleQuote) {
                 inSingleQuote = !inSingleQuote;
+                sawQuotes = true;
             } else if (ch == '"' && !inSingleQuote) {
                 inDoubleQuote = !inDoubleQuote;
+                sawQuotes = true;
             } else if (Character.isWhitespace(ch) && !inSingleQuote && !inDoubleQuote) {
-                if (current.length() > 0) {
+                if (current.length() > 0 || sawQuotes) {
                     args.add(current.toString());
                     current.setLength(0);
+                    sawQuotes = false;
                 }
             } else {
                 current.append(ch);
             }
         }
-        if (current.length() > 0) {
+        if (current.length() > 0 || sawQuotes) {
             args.add(current.toString());
         }
         return args.toArray(new String[0]);
