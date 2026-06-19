@@ -337,7 +337,8 @@ public class Main {
                 }
                 char ch = (char) value;
                 if (ch == '\r' || ch == '\n') {
-                    System.out.println();
+                    System.out.print("\r\n");
+                    System.out.flush();
                     return line.toString();
                 }
                 if (ch == '\t') {
@@ -348,7 +349,8 @@ public class Main {
                     return null;
                 }
                 if (ch == 3) { // Ctrl-C
-                    System.out.println();
+                    System.out.print("\r\n");
+                    System.out.flush();
                     return "";
                 }
                 if (ch == 127 || ch == 8) {
@@ -399,10 +401,12 @@ public class Main {
             System.out.flush();
             return;
         }
-        System.out.println();
+        System.out.print("\r\n");
+        System.out.flush();
         for (String match : matches) {
-            System.out.println(match);
+            System.out.print(match + "\r\n");
         }
+        System.out.flush();
         clearCurrentLine(System.out);
         System.out.print("$ " + line);
         System.out.flush();
