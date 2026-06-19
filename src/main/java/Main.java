@@ -91,6 +91,8 @@ public class Main {
                 reapCompletedJobs(System.out, false);
             }
 
+            input = expandVariables(input);
+
             // Check for pipe
             List<String> pipeSegments = splitOnPipe(input);
             if (pipeSegments.size() > 1) {
@@ -798,6 +800,52 @@ public class Main {
             if (!Character.isLetterOrDigit(ch) && ch != '_') return false;
         }
         return true;
+    }
+
+    private static String expandVariables(String input) {
+        StringBuilder result = new StringBuilder();
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+
+            if (ch == '\\' && !inSingleQuote) {
+                result.append(ch);
+                if (i + 1 < input.length()) {
+                    result.append(input.charAt(i + 1));
+                    i++;
+                }
+            } else if (ch == '\'' && !inDoubleQuote) {
+                inSingleQuote = !inSingleQuote;
+                result.append(ch);
+            } else if (ch == '"' && !inSingleQuote) {
+                inDoubleQuote = !inDoubleQuote;
+                result.append(ch);
+            } else if (ch == '$' && !inSingleQuote) {
+                int start = i + 1;
+                int end = start;
+                while (end < input.length()) {
+                    char c = input.charAt(end);
+                    if (Character.isLetterOrDigit(c) || c == '_') {
+                        end++;
+                    } else {
+                        break;
+                    }
+                }
+                if (end > start) {
+                    String varName = input.substring(start, end);
+                    String value = shellVariables.getOrDefault(varName, "");
+                    result.append(value);
+                    i = end - 1;
+                } else {
+                    result.append(ch);
+                }
+            } else {
+                result.append(ch);
+            }
+        }
+        return result.toString();
     }
 
     private static boolean isBuiltinCommand(String cmd) {
