@@ -25,6 +25,12 @@ public class Main {
         String getStatus() {
             return process.isAlive() ? "Running" : "Done";
         }
+
+        String formatLine(boolean isMostRecent) {
+            String marker = isMostRecent ? "+" : " ";
+            String paddedStatus = String.format("%-24s", getStatus());
+            return "[" + id + "]" + marker + "  " + paddedStatus + commandLine + " &";
+        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -172,8 +178,15 @@ public class Main {
                 } else if (command.equals("complete") && parts.length > 2 && parts[1].equals("-p")) {
                     outputStream.println("complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("jobs")) {
+                    java.util.List<BackgroundJob> activeJobs = new java.util.ArrayList<>();
                     for (BackgroundJob job : jobs) {
-                        outputStream.println("[" + job.id + "] " + job.getStatus() + " " + job.commandLine);
+                        if (job.process.isAlive()) {
+                            activeJobs.add(job);
+                        }
+                    }
+                    BackgroundJob mostRecent = activeJobs.isEmpty() ? null : activeJobs.get(activeJobs.size() - 1);
+                    for (BackgroundJob job : activeJobs) {
+                        outputStream.println(formatJobLine(job.id, job.getStatus(), job.commandLine, job == mostRecent));
                     }
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
@@ -458,6 +471,12 @@ public class Main {
             }
         }
         return prefix;
+    }
+
+    static String formatJobLine(int id, String status, String commandLine, boolean isMostRecent) {
+        String marker = isMostRecent ? "+" : " ";
+        String paddedStatus = String.format("%-24s", status);
+        return String.format("[%d]%s  %s %s &", id, marker, paddedStatus, commandLine);
     }
 
     static String getFilenameCompletionPrefix(String input) {
