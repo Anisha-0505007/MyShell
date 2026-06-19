@@ -702,6 +702,7 @@ public class Main {
     }
 
     private static void reapCompletedJobs(PrintStream out, boolean isInteractive) {
+        try { Thread.sleep(20); } catch (InterruptedException e) {}
         java.util.List<BackgroundJob> currentJobs = new java.util.ArrayList<>(jobs);
         currentJobs.sort((a, b) -> Integer.compare(a.id, b.id));
         boolean printedAny = false;
@@ -727,6 +728,7 @@ public class Main {
     }
 
     private static void printJobs(PrintStream out, boolean isInteractive) {
+        try { Thread.sleep(20); } catch (InterruptedException e) {}
         java.util.List<BackgroundJob> currentJobs = new java.util.ArrayList<>(jobs);
         currentJobs.sort((a, b) -> Integer.compare(a.id, b.id));
         if (isInteractive) {
