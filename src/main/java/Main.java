@@ -326,10 +326,14 @@ public class Main {
                         String match = matches.iterator().next();
                         boolean isDirectory = match.endsWith("/");
                         String replacement = match + (isDirectory ? "" : " ");
-                        String extra = replacement.substring(prefix.length());
                         sb.delete(tokenStart, sb.length());
                         sb.append(replacement);
-                        System.out.print(extra);
+                        String updatedLine = sb.toString();
+                        System.out.print("\r$ " + updatedLine);
+                        if (updatedLine.length() < current.length()) {
+                            System.out.print(" ".repeat(current.length() - updatedLine.length()));
+                            System.out.print("\r$ " + updatedLine);
+                        }
                         System.out.flush();
                         consecutiveTabs = 0;
                         lastTabPrefix = "";
