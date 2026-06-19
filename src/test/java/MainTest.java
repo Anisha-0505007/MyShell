@@ -64,6 +64,16 @@ public class MainTest {
         assertEquals(1, matchesSecond.size());
     }
 
+    @Test
+    public void testGetFilenameMatches_noMatch() throws Exception {
+        File tempDir = createTempDir();
+        File nestedDir = new File(tempDir, "apple/strawberry");
+        nestedDir.mkdirs();
+
+        Set<String> matches = Main.getFilenameMatches(tempDir, "apple/strawberry/absent_filenam");
+        assertTrue(matches.isEmpty());
+    }
+
     private File createTempDir() throws IOException {
         File tempDir = File.createTempFile("codecrafters-shell-test-dir", "");
         tempDir.delete();
