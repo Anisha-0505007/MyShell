@@ -142,6 +142,8 @@ public class Main {
                             errorStream.println("cd: " + target + ": No such file or directory");
                         }
                     }
+                } else if (command.equals("complete") && parts.length > 2 && parts[1].equals("-p")) {
+                    outputStream.println("complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete"))) {
                     outputStream.println(parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
