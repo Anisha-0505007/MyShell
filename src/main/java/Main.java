@@ -298,7 +298,11 @@ public class Main {
                     if (eq != -1) {
                         String varName = arg.substring(0, eq);
                         String varValue = arg.substring(eq + 1);
-                        shellVariables.put(varName, varValue);
+                        if (isValidIdentifier(varName)) {
+                            shellVariables.put(varName, varValue);
+                        } else {
+                            rawPrintln(errorStream, "declare: `" + arg + "': not a valid identifier");
+                        }
                     }
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs") || parts[1].equals("declare"))) {
                     rawPrintln(outputStream, parts[1] + " is a shell builtin");
@@ -783,6 +787,17 @@ public class Main {
             }
         }
         return matches;
+    }
+
+    private static boolean isValidIdentifier(String name) {
+        if (name == null || name.isEmpty()) return false;
+        char first = name.charAt(0);
+        if (!Character.isLetter(first) && first != '_') return false;
+        for (int i = 1; i < name.length(); i++) {
+            char ch = name.charAt(i);
+            if (!Character.isLetterOrDigit(ch) && ch != '_') return false;
+        }
+        return true;
     }
 
     private static boolean isBuiltinCommand(String cmd) {
