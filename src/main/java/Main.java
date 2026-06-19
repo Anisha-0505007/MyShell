@@ -335,7 +335,7 @@ public class Main {
                         String lcp = getLongestCommonPrefix(matches);
                         if (lcp.length() > prefix.length()) {
                             String replacement = lcp;
-                            sb.replace(tokenStart, sb.length(), current.substring(0, tokenStart) + replacement);
+                            sb.replace(tokenStart, sb.length(), replacement);
                             System.out.print(replacement.substring(prefix.length()));
                             System.out.flush();
                             consecutiveTabs = 0;
