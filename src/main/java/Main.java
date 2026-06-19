@@ -93,23 +93,67 @@ public class Main {
             // Check for pipe
             List<String> pipeSegments = splitOnPipe(input);
             if (pipeSegments.size() > 1) {
-                List<ProcessBuilder> builders = new ArrayList<>();
-                for (String segment : pipeSegments) {
-                    String[] segParts = splitArguments(segment.trim());
-                    if (segParts.length == 0) continue;
+                String[] argsA = splitArguments(pipeSegments.get(0).trim());
+                String[] argsB = splitArguments(pipeSegments.get(pipeSegments.size() - 1).trim());
+                if (argsA.length == 0 || argsB.length == 0) continue;
+
+                boolean aBuiltin = isBuiltinCommand(argsA[0]);
+                boolean bBuiltin = isBuiltinCommand(argsB[0]);
+
+                if (aBuiltin && !bBuiltin) {
+                    // Builtin | External
+                    byte[] builtinOutput = executeBuiltinCapture(argsA, currentDirectory);
                     List<String> cmdArgs = new ArrayList<>();
-                    for (String p : segParts) cmdArgs.add(p);
+                    for (String p : argsB) cmdArgs.add(p);
                     ProcessBuilder pb = new ProcessBuilder(cmdArgs);
                     pb.directory(currentDirectory);
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                    builders.add(pb);
-                }
-                if (!builders.isEmpty()) {
-                    builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
-                    builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                    List<Process> processes = ProcessBuilder.startPipeline(builders);
-                    for (Process p : processes) {
-                        p.waitFor();
+                    Process process = pb.start();
+                    process.getOutputStream().write(builtinOutput);
+                    process.getOutputStream().close();
+                    process.waitFor();
+                } else if (!aBuiltin && bBuiltin) {
+                    // External | Builtin
+                    List<String> cmdArgs = new ArrayList<>();
+                    for (String p : argsA) cmdArgs.add(p);
+                    ProcessBuilder pb = new ProcessBuilder(cmdArgs);
+                    pb.directory(currentDirectory);
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    Process process = pb.start();
+                    // Drain stdout so external process doesn't block
+                    Thread drainer = new Thread(() -> {
+                        try { process.getInputStream().readAllBytes(); } catch (IOException e) {}
+                    });
+                    drainer.start();
+                    executeBuiltinPipeline(argsB, currentDirectory, System.out, System.err);
+                    process.waitFor();
+                    drainer.join();
+                } else if (aBuiltin && bBuiltin) {
+                    // Both builtins
+                    executeBuiltinCapture(argsA, currentDirectory);
+                    executeBuiltinPipeline(argsB, currentDirectory, System.out, System.err);
+                } else {
+                    // Both external - use startPipeline
+                    List<ProcessBuilder> builders = new ArrayList<>();
+                    for (String segment : pipeSegments) {
+                        String[] segParts = splitArguments(segment.trim());
+                        if (segParts.length == 0) continue;
+                        List<String> cmdArgs = new ArrayList<>();
+                        for (String p : segParts) cmdArgs.add(p);
+                        ProcessBuilder pb = new ProcessBuilder(cmdArgs);
+                        pb.directory(currentDirectory);
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        builders.add(pb);
+                    }
+                    if (!builders.isEmpty()) {
+                        builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        List<Process> processes = ProcessBuilder.startPipeline(builders);
+                        for (Process p : processes) {
+                            p.waitFor();
+                        }
                     }
                 }
                 continue;
@@ -710,6 +754,68 @@ public class Main {
             }
         }
         return matches;
+    }
+
+    private static boolean isBuiltinCommand(String cmd) {
+        return cmd.equals("exit") || cmd.equals("echo") || cmd.equals("pwd") ||
+               cmd.equals("cd") || cmd.equals("type") || cmd.equals("complete") ||
+               cmd.equals("jobs");
+    }
+
+    private static byte[] executeBuiltinCapture(String[] parts, File currentDirectory) {
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        String command = parts[0];
+        try {
+            if (command.equals("echo")) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 1; i < parts.length; i++) {
+                    if (i > 1) sb.append(' ');
+                    sb.append(parts[i]);
+                }
+                baos.write((sb.toString() + "\n").getBytes());
+            } else if (command.equals("pwd")) {
+                baos.write((currentDirectory.getAbsolutePath() + "\n").getBytes());
+            } else if (command.equals("type") && parts.length > 1) {
+                String cmd = parts[1];
+                if (isBuiltinCommand(cmd)) {
+                    baos.write((cmd + " is a shell builtin\n").getBytes());
+                } else {
+                    File executable = findExecutable(cmd);
+                    if (executable != null) {
+                        baos.write((cmd + " is " + executable.getPath() + "\n").getBytes());
+                    }
+                }
+            }
+        } catch (IOException e) {
+            // ignore
+        }
+        return baos.toByteArray();
+    }
+
+    private static void executeBuiltinPipeline(String[] parts, File currentDirectory, PrintStream out, PrintStream err) {
+        String command = parts[0];
+        if (command.equals("echo")) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 1; i < parts.length; i++) {
+                if (i > 1) sb.append(' ');
+                sb.append(parts[i]);
+            }
+            rawPrintln(out, sb.toString());
+        } else if (command.equals("pwd")) {
+            rawPrintln(out, currentDirectory.getAbsolutePath());
+        } else if (command.equals("type") && parts.length > 1) {
+            String cmd = parts[1];
+            if (isBuiltinCommand(cmd)) {
+                rawPrintln(out, cmd + " is a shell builtin");
+            } else {
+                File executable = findExecutable(cmd);
+                if (executable != null) {
+                    rawPrintln(out, cmd + " is " + executable.getPath());
+                } else {
+                    rawPrintln(err, cmd + ": not found");
+                }
+            }
+        }
     }
 
     private static List<String> splitOnPipe(String input) {
