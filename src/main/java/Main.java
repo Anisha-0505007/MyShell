@@ -326,8 +326,10 @@ public class Main {
                         String match = matches.iterator().next();
                         boolean isDirectory = match.endsWith("/");
                         String replacement = match + (isDirectory ? "" : " ");
-                        sb.replace(tokenStart, sb.length(), replacement);
-                        System.out.print(replacement.substring(prefix.length()));
+                        String extra = replacement.substring(prefix.length());
+                        sb.delete(tokenStart, sb.length());
+                        sb.append(replacement);
+                        System.out.print(extra);
                         System.out.flush();
                         consecutiveTabs = 0;
                         lastTabPrefix = "";
