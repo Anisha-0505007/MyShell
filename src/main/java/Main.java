@@ -823,23 +823,37 @@ public class Main {
                 inDoubleQuote = !inDoubleQuote;
                 result.append(ch);
             } else if (ch == '$' && !inSingleQuote) {
-                int start = i + 1;
-                int end = start;
-                while (end < input.length()) {
-                    char c = input.charAt(end);
-                    if (Character.isLetterOrDigit(c) || c == '_') {
-                        end++;
+                if (i + 1 < input.length() && input.charAt(i + 1) == '{') {
+                    // ${VAR} form
+                    int closeBrace = input.indexOf('}', i + 2);
+                    if (closeBrace != -1) {
+                        String varName = input.substring(i + 2, closeBrace);
+                        String value = shellVariables.getOrDefault(varName, "");
+                        result.append(value);
+                        i = closeBrace;
                     } else {
-                        break;
+                        result.append(ch);
                     }
-                }
-                if (end > start) {
-                    String varName = input.substring(start, end);
-                    String value = shellVariables.getOrDefault(varName, "");
-                    result.append(value);
-                    i = end - 1;
                 } else {
-                    result.append(ch);
+                    // $VAR form
+                    int start = i + 1;
+                    int end = start;
+                    while (end < input.length()) {
+                        char c = input.charAt(end);
+                        if (Character.isLetterOrDigit(c) || c == '_') {
+                            end++;
+                        } else {
+                            break;
+                        }
+                    }
+                    if (end > start) {
+                        String varName = input.substring(start, end);
+                        String value = shellVariables.getOrDefault(varName, "");
+                        result.append(value);
+                        i = end - 1;
+                    } else {
+                        result.append(ch);
+                    }
                 }
             } else {
                 result.append(ch);
