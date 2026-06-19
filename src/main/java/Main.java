@@ -87,6 +87,11 @@ public class Main {
             if (input == null) {
                 break;
             }
+
+            if (!isInteractive) {
+                reapCompletedJobs(System.out, false);
+            }
+
             String[] parts = splitArguments(input);
             if (parts.length == 0) {
                 continue;
