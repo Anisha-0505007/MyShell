@@ -171,9 +171,9 @@ public class Main {
                         }
                         output.append(parts[i]);
                     }
-                    outputStream.println(output.toString());
+                    rawPrintln(outputStream, output.toString());
                 } else if (command.equals("pwd")) {
-                    outputStream.println(currentDirectory.getAbsolutePath());
+                    rawPrintln(outputStream, currentDirectory.getAbsolutePath());
                 } else if (command.equals("cd")) {
                     if (parts.length < 2) {
                         continue;
@@ -196,18 +196,18 @@ public class Main {
                         }
                     }
                 } else if (command.equals("complete") && parts.length > 2 && parts[1].equals("-p")) {
-                    outputStream.println("complete: " + parts[2] + ": no completion specification");
+                    rawPrintln(outputStream, "complete: " + parts[2] + ": no completion specification");
                 } else if (command.equals("jobs")) {
                     printJobs(outputStream, isInteractive);
                 } else if (command.equals("type") && parts.length > 1 && (parts[1].equals("exit") || parts[1].equals("echo") || parts[1].equals("pwd") || parts[1].equals("cd") || parts[1].equals("type") || parts[1].equals("complete") || parts[1].equals("jobs"))) {
-                    outputStream.println(parts[1] + " is a shell builtin");
+                    rawPrintln(outputStream, parts[1] + " is a shell builtin");
                 } else if (command.equals("type") && parts.length > 1) {
                     String cmd = parts[1];
                     File executable = findExecutable(cmd);
                     if (executable != null) {
-                        outputStream.println(cmd + " is " + executable.getPath());
+                        rawPrintln(outputStream, cmd + " is " + executable.getPath());
                     } else {
-                        errorStream.println(cmd + ": not found");
+                        rawPrintln(errorStream, cmd + ": not found");
                     }
                 } else {
                     File executable = findExecutable(parts[0]);
@@ -243,15 +243,15 @@ public class Main {
                             if (isInteractive) {
                                 clearCurrentLine(outputStream);
                             }
-                            outputStream.println("[" + jobId + "] " + process.pid());
+                            rawPrintln(outputStream, "[" + jobId + "] " + process.pid());
                         } else {
                             process.waitFor();
                         }
                     } else {
                         if (errorRedirect != null) {
-                            errorStream.println(input + ": command not found");
+                            rawPrintln(errorStream, input + ": command not found");
                         } else {
-                            outputStream.println(input + ": command not found");
+                            rawPrintln(outputStream, input + ": command not found");
                         }
                     }
                 }
@@ -418,6 +418,16 @@ public class Main {
         out.flush();
     }
 
+    /** Prints a line using \r\n when in raw mode so the cursor resets to column 0. */
+    private static void rawPrintln(PrintStream out, String text) {
+        if (rawModeEnabled) {
+            out.print(text + "\r\n");
+            out.flush();
+        } else {
+            out.println(text);
+        }
+    }
+
     private static void beep() {
         System.out.print("\007");
         System.out.flush();
@@ -473,7 +483,7 @@ public class Main {
                 } else {
                     marker = " ";
                 }
-                out.println(formatJobLine(job.id, "Done", job.commandLine, marker));
+                rawPrintln(out, formatJobLine(job.id, "Done", job.commandLine, marker));
             }
         }
         jobs.removeIf(job -> !isJobAlive(job));
@@ -496,7 +506,7 @@ public class Main {
             } else {
                 marker = " ";
             }
-            out.println(formatJobLine(job.id, status, job.commandLine, marker));
+            rawPrintln(out, formatJobLine(job.id, status, job.commandLine, marker));
         }
         jobs.removeIf(job -> !isJobAlive(job));
     }
