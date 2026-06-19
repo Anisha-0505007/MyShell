@@ -388,112 +388,69 @@ public class Main {
     private static void handleTabCompletion(
             StringBuilder buffer,
             File currentDirectory) {
-
-        String line = buffer.toString();
-
+        String original = buffer.toString();
         String prefix =
-                getFilenameCompletionPrefix(line);
-
+                getFilenameCompletionPrefix(original);
         java.util.Set<String> matches =
                 getFilenameMatches(
                         currentDirectory,
                         prefix);
-
         if (matches.isEmpty()) {
             beep();
             return;
         }
-
-        // ONE MATCH → autocomplete fully
+        // Compute expansion target
+        String expansion;
         if (matches.size() == 1) {
-
-            String match =
+            expansion =
                     matches.iterator().next();
-
-            if (match.startsWith(prefix)) {
-
-                String completion =
-                        match.substring(
-                                prefix.length());
-
-                buffer.append(completion);
-
-                System.out.print(completion);
-
-                if (!match.endsWith("/")) {
-                    buffer.append(" ");
-                    System.out.print(" ");
-                }
-
-                System.out.flush();
-            }
-
-            resetTabState();
-            return;
+        } else {
+            expansion =
+                    getLongestCommonPrefix(matches);
         }
-
-        // MULTIPLE MATCHES → expand common prefix
-        String common =
-                getLongestCommonPrefix(matches);
-
-        if (common.length() > prefix.length()) {
-
+        // Expand whenever possible
+        if (expansion.length() > prefix.length()) {
             String completion =
-                    common.substring(
+                    expansion.substring(
                             prefix.length());
-
             buffer.append(completion);
-
             System.out.print(completion);
-
+            if (matches.size() == 1 &&
+                    !expansion.endsWith("/")) {
+                buffer.append(' ');
+                System.out.print(" ");
+            }
             System.out.flush();
-
-            resetTabState();
+            lastTabPrefix = "";
+            lastTabTime = 0;
             return;
         }
-
         long now =
                 System.currentTimeMillis();
-
-        // First TAB → bell
+        // first TAB
         if (!prefix.equals(lastTabPrefix)
                 || now - lastTabTime > 1000) {
-
             beep();
-
-            lastTabPrefix =
-                    prefix;
-
-            lastTabTime =
-                    now;
-
+            lastTabPrefix = prefix;
+            lastTabTime = now;
             return;
         }
-
-        // Second TAB → print candidates
+        // second TAB
         System.out.println();
-
         boolean first = true;
-
         for (String match : matches) {
-
             if (!first) {
                 System.out.print("  ");
             }
-
             System.out.print(match);
-
             first = false;
         }
-
         System.out.println();
-
         System.out.print("$ ");
-        System.out.print(line);
-
+        System.out.print(buffer.toString());
         System.out.flush();
-
-        resetTabState();
+        lastTabPrefix = "";
+        lastTabTime = 0;
     }
 
     private static void resetTabState() {
