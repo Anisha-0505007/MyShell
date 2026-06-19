@@ -332,8 +332,13 @@ public class Main {
                         String replacement = match + (isDirectory ? "" : " ");
                         sb.delete(tokenStart, sb.length());
                         sb.append(replacement);
-                        String extra = replacement.substring(prefix.length());
-                        System.out.print(extra);
+                        String oldLine = "$ " + current;
+                        String newLine = "$ " + sb.toString();
+                        System.out.print("\r" + newLine);
+                        if (oldLine.length() > newLine.length()) {
+                            System.out.print(" ".repeat(oldLine.length() - newLine.length()));
+                            System.out.print("\r" + newLine);
+                        }
                         System.out.flush();
                         consecutiveTabs = 0;
                         lastTabPrefix = "";
